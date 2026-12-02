@@ -1,0 +1,22 @@
+name: Clean runners
+
+# Removes what builds left behind on both build runners (build containers,
+# images, volumes, temp dirs): .forgejo/clean-runner.sh, which iso.yml also
+# runs at the start and end of every build. By hand: Actions → Clean runners
+# → Run workflow, e.g. when a build ran out of disk. A runner takes one job
+# at a time, so on a runner that's building this waits for the build to end.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  clean:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [runner-x86-linux, runner-arm64-linux]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: https://forge.in.quineglobal.com/quine-global/mirror-actions-checkout@v4
+      - name: Clean up
+        run: .forgejo/clean-runner.sh

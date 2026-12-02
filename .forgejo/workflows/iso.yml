@@ -120,38 +120,10 @@ jobs:
           for t in task just yq cosign rclone; do printf '%s: ' "$t"; command -v "$t"; done
 
       - name: Remove what failed builds left behind
-        # A build that fails or is cancelled can leave its build containers
-        # (`podman ps --external`), and they keep their images, ~11 GB each,
-        # from every prune (run 48 ran out of disk). One job per runner
-        # (petersweb-infra, nixos/forgejo-runner.nix), so none is ours. And a
-        # cancelled run skips the cleanup at the end: its images, 25 GB on
-        # arm64, left too little of the 50 GB disk for bootc-image-builder
-        # (run 50, attempt 2). Every job ends with prune -af anyway.
-        #
-        # And the temp files: podman stages a whole image in /var/tmp to
-        # commit a build step, and a build killed partway leaves its
-        # container_images_storage* behind. On arm64 /var/tmp is the 54 GB
-        # root disk, not the 49 GB containers disk: 14 GB of leftovers there
-        # and the live ISO's commit ran out of space (run 60). Staging on the
-        # containers disk instead (TMPDIR) filled that one, which also holds
-        # the images (run 61). So the staging stays on /var/tmp, without
-        # leftovers.
-        #
-        # Also buildah's own temp dirs (/var/tmp/buildah<digits>, a whole
-        # image's blob each) and unused volumes: on runner-x86-linux a 19 GB
-        # buildah dir from a build killed on 2026-11-08 and a 9.6 GB volume,
-        # bootc-image-builder's store from before it moved to BIB_STORE, sat
-        # there for weeks, until Fedora's daily growth tipped the amd64 build
-        # into "no space left on device" in the live ISO's commit
-        # (2026-11-29 to 12-01).
-        run: |
-          ids=$(podman ps -aq --external)
-          [ -z "$ids" ] || { echo "removing leftover build containers: $ids"; podman rm -f $ids || true; }
-          podman image prune -af >/dev/null || true
-          podman volume prune -f >/dev/null || true
-          du -sh /var/tmp/container_images_storage* /var/tmp/buildah[0-9]* 2>/dev/null || true
-          rm -rf /var/tmp/container_images_storage* /var/tmp/buildah[0-9]* /var/lib/containers/tmp
-          df -h /var/lib/containers/storage / | tail -2
+        # Build containers, images, volumes and temp dirs: each once filled a
+        # runner's disk (the script says how). Also by hand, on both runners:
+        # Actions → Clean runners.
+        run: .forgejo/clean-runner.sh
 
       - name: Log in to the registry
         env:
@@ -341,11 +313,7 @@ jobs:
           # Each build leaves ~100 GB of images and stages; the runner's daily
           # prune keeps a day's worth, and a second build that day filled the
           # disk. The next build pulls its bases from the forge again.
-          ids=$(podman ps -aq --external)
-          [ -z "$ids" ] || podman rm -f $ids || true
-          podman image prune -af >/dev/null || true
-          podman volume prune -f >/dev/null || true
-          rm -rf /var/tmp/container_images_storage* /var/tmp/buildah[0-9]*
+          .forgejo/clean-runner.sh
 
   release:
     # After both architectures, even if one failed: the release gets
