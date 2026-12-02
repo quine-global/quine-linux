@@ -19,9 +19,10 @@ The image is built in two repos:
   kernel stays Aurora's, signed and paired with Universal Blue's prebuilt
   kernel modules; the initramfs is rebuilt from the upgraded packages.
   Why, and what we'd do to be stable instead: [docs/UPSTREAM.md](docs/UPSTREAM.md).
-  Then it layers in everything under `overlay/`, plus a
-  `kmod-builder` stage that compiles the CS8409 mic-fix kernel module (see
-  [Hardware-specific patches](#hardware-specific-patches) below). Anything a
+  Then it layers in everything under `overlay/`. (Its `kmod-builder`
+  stage, the CS8409 mic-fix kernel module, isn't installed for now: it hung
+  the iMac in suspend; see
+  [Hardware-specific patches](#hardware-specific-patches) below.) Anything a
   `RUN` step on top of Aurora can do belongs here, not in the fork. Its
   workflow publishes `forge.in.quineglobal.com/quine-global/quine-linux`,
   and the live ISO and disk image (to MinIO). Installed systems pull and
@@ -496,7 +497,9 @@ anywhere else in this repo:
   on iMac19,2 capturing near-silence despite maxed gain; root cause, fix,
   and current verification status.
 - `patches/snd-hda-codec-cs8409/` — the vendored driver source and patch
-  backing that fix, built into `Containerfile`'s `kmod-builder` stage.
+  backing that fix, for `Containerfile`'s `kmod-builder` stage. Not
+  installed since 2026-12-01: with it, the iMac19,2 never woke from suspend
+  (the mic-fix doc, "Suspend hang").
 - [`docs/imac19-2-speaker-fix.md`](docs/imac19-2-speaker-fix.md) — the
   internal speakers on iMac19,2 producing no sound at all; investigation and
   prior-art writeup, no fix packaged yet.

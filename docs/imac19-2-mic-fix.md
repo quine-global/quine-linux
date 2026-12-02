@@ -8,9 +8,10 @@ any gain is pushed. Root cause: the CS8409 codec driver's HDA auto-config
 binds the exposed capture PCM stream to the wrong ADC node, orphaning the
 real internal-mic ADC entirely — its mixer controls work, but nothing is
 ever routed through them. A fix for this exact bug, confirmed on a sibling
-Mac model, is packaged into this repo's build (`patches/snd-hda-codec-cs8409/`)
-but **not yet verified on this exact iMac19,2 hardware** — see
-[Current verification status](#current-verification-status).
+Mac model, is kept in this repo (`patches/snd-hda-codec-cs8409/`) but
+**not installed in the image since 2026-12-01**: with it, the iMac never
+woke from suspend — see
+[Suspend hang](#suspend-hang-the-fix-is-out-of-the-image-2026-12-01).
 
 ## Hardware / software identification
 
@@ -176,6 +177,32 @@ live on the running system, specifically to avoid a documented panic risk
   bootc image, a new kernel only ever arrives bundled inside a freshly built
   image, at which point the `kmod-builder` stage reruns from scratch anyway
   — DKMS's rebuild-on-boot machinery is redundant weight here.
+
+## Suspend hang: the fix is out of the image (2026-12-01)
+
+**The image ships Fedora's in-tree driver again; this fix is not
+installed.** Before 2026-11-21 it never loaded anyway (depmod picked the
+in-tree copy; commit 9ecfee7 fixed that). From then on, the iMac19,2
+(`aurora`) froze in suspend: the journal's last line was
+`PM: suspend entry (deep)`, no `suspend exit`, and only a hard power-off
+brought it back. That was 2 of 3 suspends (Nov 21 02:36 and Nov 30 13:10);
+the one that resumed (Nov 21 01:17) was in the boot before.
+Stock Aurora, with the same kernel and the same S3 sleep, never did this.
+Notes: DesktopLinuxNotes `SUSPEND_NEVER_RESUMES.md`.
+
+The suspect is this driver's resume path: `cs_8409_apple_resume` re-runs
+the full codec init (`cs_8409_apple_init`, the I2C amp setup) and
+`cs_8409_apple_suspend` does nothing, so the codec is never quiesced before
+S3. Live unbind/rebind of this module has already frozen a sibling model
+(see Open risks). Not proven: the machine was offline when this was
+changed, and it's not known which driver boot -2 (Nov 21 01:21) ran.
+
+To bring the fix back: revert the commit that removed it, then on the
+iMac, 5 suspends of 30+ minutes each, every `PM: suspend entry` matched by
+a `PM: suspend exit` (`journalctl -b -k | grep 'PM: suspend'`). If it hangs
+again, the resume callback needs work (e.g. call the in-tree driver's
+`cs8409_drv_resume` path, or quiesce the I2C amps in suspend) before it
+can ship.
 
 ## Current verification status
 

@@ -207,23 +207,23 @@ RUN set -eux; \
     grep -q '^NAME="Quine Linux"' "$f"; \
     grep -q '^PRETTY_NAME="Quine Linux' "$f"
 
-COPY --from=kmod-builder /output/snd-hda-codec-cs8409.ko /tmp/snd-hda-codec-cs8409.ko
-
-# Installs into .../extra/. That alone doesn't beat the in-tree copy under
-# .../kernel/...: with no depmod config the two rank equally and depmod keeps
-# whichever it reads first, which on the CI builders was the in-tree one
-# (until 2026-11-21 every image shipped Fedora's driver). The overlay's
-# usr/lib/depmod.d/quine-cs8409.conf makes extra/ win; the check below stops
-# the build if it ever doesn't.
+# The patched CS8409 driver (kmod-builder) is NOT installed: Fedora's in-tree
+# one ships, as in stock Aurora. Ours loaded for real from 2026-11-21 (a
+# depmod override made extra/ win), and from then on the iMac19,2 hung in
+# suspend: "PM: suspend entry (deep)", then nothing, on 2 of 3 sleeps; stock
+# Aurora, same kernel, same S3, slept fine. Its resume re-runs the whole
+# codec init over I2C, and live rebinds of it have frozen a sibling iMac
+# solid. See docs/imac19-2-mic-fix.md, "Suspend hang". To bring it back:
+# git revert the commit that added this comment, and test long sleeps.
+# The check stops the build if anything ever puts another copy ahead of the
+# in-tree driver. modinfo reports /lib/modules/... (/lib is a symlink to
+# usr/lib), so compare resolved paths.
 RUN set -eux; \
     NVR="$(rpm -q kernel-core --qf '%{VERSION}-%{RELEASE}.%{ARCH}')"; \
-    mkdir -p "/usr/lib/modules/${NVR}/extra"; \
-    mv /tmp/snd-hda-codec-cs8409.ko "/usr/lib/modules/${NVR}/extra/snd-hda-codec-cs8409.ko"; \
-    depmod -a "${NVR}"; \
-    # modinfo reports /lib/modules/... (/lib is a symlink to usr/lib), so
-    # compare resolved paths.
-    test "$(realpath "$(modinfo -k "${NVR}" -n snd-hda-codec-cs8409)")" \
-      = "/usr/lib/modules/${NVR}/extra/snd-hda-codec-cs8409.ko"
+    case "$(realpath "$(modinfo -k "${NVR}" -n snd-hda-codec-cs8409)")" in \
+      "/usr/lib/modules/${NVR}/kernel/"*) ;; \
+      *) echo "snd-hda-codec-cs8409 doesn't resolve to the in-tree driver" >&2; exit 1 ;; \
+    esac
 
 # Our own apps, from the forge's `quine` RPM group: each repo's rpm.yml
 # builds and uploads them (quine-global/layer-wizard, dnf-package-store,
