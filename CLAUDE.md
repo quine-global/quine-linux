@@ -84,7 +84,9 @@ other apps. This file is what you'd otherwise rediscover the hard way.
   and in CI nothing answers.
 - **Disk space:** podman stages whole images in `/var/tmp`; on the arm64
   runner that's the 54 GB root disk, separate from the 49 GB containers
-  disk. Jobs clear killed builds' leftovers at start and end.
+  disk. Jobs clear builds' leftovers at start and end
+  (`.forgejo/clean-runner.sh`); by hand, on both runners: Actions →
+  **Clean runners**. A new kind of leftover goes in that script.
 - **os-release:** we set `NAME`/`PRETTY_NAME` to Quine Linux but keep
   `ID=aurora` and `VARIANT_ID`: Universal Blue's tooling (ujust, uupd) and
   the Anaconda profile (`os_id`) key on them.
