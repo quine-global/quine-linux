@@ -136,11 +136,21 @@ jobs:
         # containers disk instead (TMPDIR) filled that one, which also holds
         # the images (run 61). So the staging stays on /var/tmp, without
         # leftovers.
+        #
+        # Also buildah's own temp dirs (/var/tmp/buildah<digits>, a whole
+        # image's blob each) and unused volumes: on runner-x86-linux a 19 GB
+        # buildah dir from a build killed on 2026-11-08 and a 9.6 GB volume,
+        # bootc-image-builder's store from before it moved to BIB_STORE, sat
+        # there for weeks, until Fedora's daily growth tipped the amd64 build
+        # into "no space left on device" in the live ISO's commit
+        # (2026-11-29 to 12-01).
         run: |
           ids=$(podman ps -aq --external)
           [ -z "$ids" ] || { echo "removing leftover build containers: $ids"; podman rm -f $ids || true; }
           podman image prune -af >/dev/null || true
-          rm -rf /var/tmp/container_images_storage* /var/lib/containers/tmp
+          podman volume prune -f >/dev/null || true
+          du -sh /var/tmp/container_images_storage* /var/tmp/buildah[0-9]* 2>/dev/null || true
+          rm -rf /var/tmp/container_images_storage* /var/tmp/buildah[0-9]* /var/lib/containers/tmp
           df -h /var/lib/containers/storage / | tail -2
 
       - name: Log in to the registry
@@ -334,7 +344,8 @@ jobs:
           ids=$(podman ps -aq --external)
           [ -z "$ids" ] || podman rm -f $ids || true
           podman image prune -af >/dev/null || true
-          rm -rf /var/tmp/container_images_storage*
+          podman volume prune -f >/dev/null || true
+          rm -rf /var/tmp/container_images_storage* /var/tmp/buildah[0-9]*
 
   release:
     # After both architectures, even if one failed: the release gets
