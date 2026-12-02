@@ -8,10 +8,9 @@ any gain is pushed. Root cause: the CS8409 codec driver's HDA auto-config
 binds the exposed capture PCM stream to the wrong ADC node, orphaning the
 real internal-mic ADC entirely — its mixer controls work, but nothing is
 ever routed through them. A fix for this exact bug, confirmed on a sibling
-Mac model, is kept in this repo (`patches/snd-hda-codec-cs8409/`) but
-**not installed in the image since 2026-12-01**: with it, the iMac never
-woke from suspend — see
-[Suspend hang](#suspend-hang-the-fix-is-out-of-the-image-2026-12-01).
+Mac model, is packaged into this repo's build (`patches/snd-hda-codec-cs8409/`).
+It's suspected of making the iMac hang in suspend and is on trial; see
+[Suspend hang](#suspend-hang-on-trial-2026-12-01).
 
 ## Hardware / software identification
 
@@ -178,31 +177,52 @@ live on the running system, specifically to avoid a documented panic risk
   image, at which point the `kmod-builder` stage reruns from scratch anyway
   — DKMS's rebuild-on-boot machinery is redundant weight here.
 
-## Suspend hang: the fix is out of the image (2026-12-01)
+## Suspend hang: on trial (2026-12-01)
 
-**The image ships Fedora's in-tree driver again; this fix is not
-installed.** Before 2026-11-21 it never loaded anyway (depmod picked the
-in-tree copy; commit 9ecfee7 fixed that). From then on, the iMac19,2
-(`aurora`) froze in suspend: the journal's last line was
-`PM: suspend entry (deep)`, no `suspend exit`, and only a hard power-off
-brought it back. That was 2 of 3 suspends (Nov 21 02:36 and Nov 30 13:10);
-the one that resumed (Nov 21 01:17) was in the boot before.
-Stock Aurora, with the same kernel and the same S3 sleep, never did this.
-Notes: DesktopLinuxNotes `SUSPEND_NEVER_RESUMES.md`.
+From 2026-11-21, when commit 9ecfee7 made this driver actually load (depmod
+had picked the in-tree copy until then), the iMac19,2 (`aurora`) froze in
+suspend. The journal's last line was `PM: suspend entry (deep)`, with no
+`suspend exit`, and only a hard power-off brought it back. That happened on
+2 of 3 suspends (Nov 21 02:36 and Nov 30 13:10). The one that resumed
+(Nov 21 01:17) was in the boot before. Stock Aurora, with the same kernel
+and the same S3 sleep, never did this. Notes: DesktopLinuxNotes
+`SUSPEND_NEVER_RESUMES.md`.
 
-The suspect is this driver's resume path: `cs_8409_apple_resume` re-runs
-the full codec init (`cs_8409_apple_init`, the I2C amp setup) and
-`cs_8409_apple_suspend` does nothing, so the codec is never quiesced before
-S3. Live unbind/rebind of this module has already frozen a sibling model
-(see Open risks). Not proven: the machine was offline when this was
-changed, and it's not known which driver boot -2 (Nov 21 01:21) ran.
+**Not proven to be this driver.** Its PM callbacks are about as gentle as
+they get: `cs_8409_apple_suspend` does nothing, and resume runs
+`cs_8409_apple_init` (empty apart from a debug print) and then
+`snd_hda_regmap_sync`. Upstream (davidjo/snd_hda_macbookpro #198, #214,
+#228) reports *silent speakers* after S3 with this code, not hangs. It's
+also not known which driver boot -2 (Nov 21 01:21) ran.
 
-To bring the fix back: revert the commit that removed it, then on the
-iMac, 5 suspends of 30+ minutes each, every `PM: suspend entry` matched by
-a `PM: suspend exit` (`journalctl -b -k | grep 'PM: suspend'`). If it hangs
-again, the resume callback needs work (e.g. call the in-tree driver's
-`cs8409_drv_resume` path, or quiesce the I2C amps in suspend) before it
-can ship.
+So it's a canary. e8a0adf took the driver out; the next commit put it back
+along with `quine-pm-trace.service` (iMacs only), which turns on the
+kernel's `pm_trace`: each device's resume is recorded in the RTC, which
+survives a hard power-off. On the iMac:
+
+1. Sleep it for 30+ minutes at a time, 5 times. After each wake:
+   `journalctl -b -k | grep 'PM: suspend'`. Every `entry` needs an `exit`.
+   Also check the speakers: upstream's silent-after-S3 bug may show up here.
+2. If it hangs, power it off and on, then **on that first boot**:
+   `journalctl -b -k | grep -iE 'magic number|hash matches'` (or
+   `journalctl -u quine-pm-trace`).
+   - A `hash matches drivers/base/power/main.c` line naming a device
+     (`hdaudioC0D0`, the HDA controller `0000:00:1f.3`, or something else
+     entirely, such as USB, the GPU or Wi-Fi) is the device the resume
+     hung in. If it names the audio codec or controller, the driver is
+     confirmed. Take it out (revert to e8a0adf's Containerfile) and fix its
+     PM callbacks before shipping it again.
+   - No match means it hung outside device resume, in firmware or the
+     platform. That points at Apple's S3; try s2idle
+     (`SUSPEND_NEVER_RESUMES.md`, step 3).
+3. 5 clean long sleeps: the driver didn't cause it, or it's rare. Keep the
+   driver, and drop `quine-pm-trace` once there are a couple of weeks
+   without a hang.
+
+pm_trace's cost: the RTC holds a hash instead of the time, so the clock
+is wrong after each resume and at boot until chrony steps it. The sleep
+hook `/usr/lib/systemd/system-sleep/quine-pm-trace` restarts chronyd after
+a resume for that.
 
 ## Current verification status
 

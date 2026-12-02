@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Turns on the kernel's pm_trace (quine-pm-trace.service), for finding which
+# device a suspend/resume hangs in when nothing reaches the journal.
+#
+# With it on, the kernel writes a hash of each device it resumes into the
+# RTC, which survives a hard power-off. After a hung resume, the next boot
+# logs the match:
+#   journalctl -b -k | grep -iE 'magic number|hash matches'
+# "hash matches drivers/base/power/main.c:..." plus a device name is the
+# device the resume hung in. Only the first boot after the hang has it: the
+# RTC is reset once the clock is set again.
+#
+# The cost: the RTC holds a hash, not the time, so the clock is wrong after
+# each resume and at the next boot. The sleep hook
+# (/usr/lib/systemd/system-sleep/quine-pm-trace) restarts chronyd after a
+# resume, and chrony steps the clock back once it reaches a time server.
+set -eu
+
+echo 1 > /sys/power/pm_trace
+echo "pm-trace: on (mem_sleep: $(cat /sys/power/mem_sleep))"
+
+# Report any hang the previous boot left in the RTC, so it's in this unit's
+# journal too.
+journalctl -b -k --no-pager | grep -iE 'magic number|hash matches' || true

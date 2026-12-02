@@ -1,0 +1,16 @@
+[Unit]
+Description=Record each device's resume in the RTC, to name the one a resume hangs in (iMac)
+Documentation=file:///usr/libexec/quine-linux/pm-trace
+# Diagnostic for the iMac19,2 that froze in suspend (docs/imac19-2-mic-fix.md,
+# "Suspend hang"): if a resume hangs, the next boot's kernel log names the
+# device it hung in. Macs only; drop this unit once that's settled.
+ConditionFirmware=smbios-field(product_name $= iMac*)
+ConditionPathExists=/sys/power/pm_trace
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/quine-linux/pm-trace
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

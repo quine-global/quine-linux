@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# After a resume with pm_trace on (quine-pm-trace.service), the clock is
+# wrong: the RTC held a device hash, not the time. Restarting chronyd lets it
+# step the clock (its makestep applies to the first updates after a start)
+# once it reaches a time server, instead of slewing a big error for hours.
+[ "$1" = post ] || exit 0
+[ "$(cat /sys/power/pm_trace 2>/dev/null)" = 1 ] || exit 0
+systemctl --no-block restart chronyd.service
