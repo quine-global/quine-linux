@@ -236,6 +236,23 @@ Plasma update script
 (`overlay/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/91-quine-pin-falkon.js`),
 so if they unpin it, it stays unpinned.
 
+### System Update: `quine-update`
+
+The start menu's **System Update** (`overlay/usr/bin/quine-update`, in a
+terminal; also `quine-update` over SSH) is a small menu: this computer's
+version and what `update-check` last found, then
+
+- **Check for updates**: runs `quine-update-check.service`.
+- **Update now**: starts `uupd.service`, the nightly update (system and
+  apps), with the checks below, and shows its log as it goes, then whether
+  it finished, failed or was skipped. Ctrl+C stops watching, not the update.
+- **Restart to finish updating**, when a version is downloaded.
+- **Roll back**, when there's a previous version: `update-rollback`.
+- **Details**: `rpm-ostree status`.
+
+Root steps ask through polkit. Aurora's own System Update (`ujust update`)
+is hidden (`Containerfile`).
+
 ### Graceful updates: `update-confirm`, `update-rollback`, `update-skip-rejected`, `update-failed`
 
 Aurora's nightly update (`uupd`) stages a new system version in the

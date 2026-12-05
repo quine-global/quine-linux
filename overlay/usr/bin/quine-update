@@ -1,0 +1,163 @@
+#!/usr/bin/bash
+# quine-update: a small menu to update Quine Linux and see how it goes. The
+# start menu's System Update opens it in a terminal; it also works over SSH.
+#
+# It drives what's already there rather than doing updates itself:
+# - the status is update-check's (/run/quine-linux/update-status.json, the
+#   same as Kickoff's update bar);
+# - "Update now" starts uupd.service, the nightly update (system image and
+#   apps), with quine-linux's checks (update-skip-rejected) and failure
+#   handling (update-failed), and shows its log as it runs;
+# - "Roll back" is update-confirm's update-rollback.
+# Anything that needs root asks through polkit (systemctl) or pkexec.
+set -uo pipefail
+
+status_file=/run/quine-linux/update-status.json
+
+if [ -t 1 ]; then
+  b=$(tput bold) d=$(tput dim) g=$(tput setaf 2) y=$(tput setaf 3) r=$(tput setaf 1) n=$(tput sgr0)
+else
+  b='' d='' g='' y='' r='' n=''
+fi
+
+pause() { printf '\n%sPress any key to go back.%s' "$d" "$n"; read -rsn1 _; }
+
+# The running, staged and previous versions, from rpm-ostree (no root).
+deployments() { rpm-ostree status --json 2>/dev/null; }
+
+header() {
+  clear
+  local deps status
+  deps=$(deployments)
+  printf '%sQuine Linux updates%s\n\n' "$b" "$n"
+  printf 'This computer runs %s%s%s\n' "$b" \
+    "$(jq -r '.deployments[] | select(.booted) | .version // "an unknown version"' <<<"$deps")" "$n"
+
+  if [ ! -r "$status_file" ]; then
+    printf '%sNot checked for updates since this computer started.%s\n' "$d" "$n"
+    return
+  fi
+  status=$(cat "$status_file")
+  case $(jq -r '.state' <<<"$status") in
+    staged) printf '%sVersion %s is downloaded: restart to finish updating.%s\n' "$g" \
+              "$(jq -r '.new.version // "?"' <<<"$status")" "$n" ;;
+    available) printf '%sVersion %s is available.%s\n' "$y" \
+                 "$(jq -r '.new.version // "?"' <<<"$status")" "$n" ;;
+    *) printf '%sUp to date.%s\n' "$g" "$n" ;;
+  esac
+  if jq -e '.lastFailure' <<<"$status" >/dev/null; then
+    printf '%sThe last update failed (%s)%s.%s\n' "$r" \
+      "$(jq -r '.lastFailure.at // "?"' <<<"$status")" \
+      "$(jq -r 'if .lastFailure.diskFull then ": the disk was full" else "" end' <<<"$status")" "$n"
+  fi
+  if [ -n "$(jq -r '.error // ""' <<<"$status")" ]; then
+    printf '%sThe last check couldn'"'"'t reach the update server: %s%s\n' "$y" \
+      "$(jq -r '.error' <<<"$status")" "$n"
+  fi
+  printf '%sLast checked: %s%s\n' "$d" "$(jq -r '.checked // "?"' <<<"$status")" "$n"
+}
+
+check() {
+  printf '\nChecking for updates...\n'
+  if systemctl start quine-update-check.service; then
+    printf '%sDone.%s\n' "$g" "$n"
+  else
+    printf '%sThe check failed (journalctl -u quine-update-check).%s\n' "$r" "$n"
+    pause
+  fi
+}
+
+# uupd logs one JSON object per line (--json): show its message and the
+# fields that say what it's doing, not the timestamps and levels.
+show_log() {
+  jq -R --unbuffered -r '
+    (try fromjson catch null) as $j
+    | if $j == null then .
+      else
+        ($j | del(.time, .level, .msg, .source)
+            | to_entries | map("\(.key)=\(.value | tostring)") | join(" ")) as $rest
+        | "\($j.time // "" | .[11:19])  \($j.msg // "")\(if $rest == "" then "" else "  (" + $rest + ")" end)"
+      end'
+}
+
+update() {
+  local since=""
+  if systemctl is-active -q uupd.service; then
+    printf '\nAn update is already running; showing it.\n'
+  else
+    printf '\nStarting the update (system and apps). You may be asked for your password.\n'
+    since=$(date '+%F %T')
+    systemctl start --no-block uupd.service || {
+      printf '%sCouldn'"'"'t start it.%s\n' "$r" "$n"; pause; return
+    }
+  fi
+  [ -n "$since" ] || since=$(date -d "$(systemctl show -p ActiveEnterTimestamp --value uupd.service)" '+%F %T')
+  printf '%sCtrl+C stops watching; the update keeps going.%s\n\n' "$d" "$n"
+
+  journalctl -f -u uupd.service --since "$since" -o cat 2>/dev/null | show_log &
+  local follower=$!
+  trap 'kill $follower 2>/dev/null; trap - INT' INT
+  # Still starting (activating) or running: keep watching.
+  sleep 2
+  while systemctl is-active -q uupd.service || [ "$(systemctl show -p ActiveState --value uupd.service)" = activating ]; do
+    sleep 2
+  done
+  sleep 1
+  kill $follower 2>/dev/null
+  wait $follower 2>/dev/null
+  trap - INT
+
+  printf '\n'
+  if journalctl -u uupd.service --since "$since" -o cat 2>/dev/null | grep -q "exec-condition"; then
+    printf '%sSkipped: the newest version is one this computer rolled back from. Updates resume with the next one.%s\n' "$y" "$n"
+  elif [ "$(systemctl show -p Result --value uupd.service)" = success ]; then
+    printf '%sThe update finished.%s\n' "$g" "$n"
+  else
+    printf '%sThe update failed.%s See above, or: journalctl -u uupd.service\n' "$r" "$n"
+  fi
+  if [ -z "$(journalctl -u uupd.service -n 1 -q 2>/dev/null)" ]; then
+    printf '%s(This account can'"'"'t read the system log, so no progress was shown.)%s\n' "$d" "$n"
+  fi
+  pause
+}
+
+restart() {
+  printf '\nRestart now to finish updating? [y/N] '
+  read -rsn1 a; printf '\n'
+  [[ $a == [yY] ]] && systemctl reboot
+}
+
+rollback() {
+  printf '\nGo back to the previous version and restart now? [y/N] '
+  read -rsn1 a; printf '\n'
+  [[ $a == [yY] ]] || return
+  pkexec /usr/libexec/quine-linux/update-rollback || pause
+}
+
+details() {
+  clear
+  rpm-ostree status
+  pause
+}
+
+while :; do
+  header
+  deps=$(deployments)
+  staged=$(jq -r '[.deployments[] | select(.staged)] | length' <<<"$deps" 2>/dev/null || echo 0)
+  previous=$(jq -r '[.deployments[] | select(.booted | not) | select(.staged | not)] | length' <<<"$deps" 2>/dev/null || echo 0)
+  printf '\n  %s1%s  Check for updates\n' "$b" "$n"
+  printf '  %s2%s  Update now (system and apps)\n' "$b" "$n"
+  [ "$staged" -gt 0 ] && printf '  %s3%s  Restart to finish updating\n' "$b" "$n"
+  [ "$previous" -gt 0 ] && printf '  %s4%s  Roll back to the previous version\n' "$b" "$n"
+  printf '  %s5%s  Details\n' "$b" "$n"
+  printf '  %sq%s  Quit\n\n> ' "$b" "$n"
+  read -rsn1 choice
+  case $choice in
+    1) check ;;
+    2) update ;;
+    3) [ "$staged" -gt 0 ] && restart ;;
+    4) [ "$previous" -gt 0 ] && rollback ;;
+    5) details ;;
+    q | Q) clear; exit 0 ;;
+  esac
+done

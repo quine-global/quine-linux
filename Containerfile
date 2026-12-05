@@ -182,6 +182,15 @@ RUN /usr/lib/quine-linux/python/bin/python3 -c \
 RUN dnf remove -y plasma-welcome Sunshine kde-connect kdeconnectd kde-connect-libs \
       kdebugsettings kwalletmanager5
 
+# System Update is ours (quine-update, a menu that shows the update as it
+# runs: overlay/usr/bin/quine-update); Aurora's, which runs `ujust update`
+# in a terminal, is hidden so search doesn't offer both.
+RUN set -eux; \
+    f=/usr/share/applications/dev.getaurora.system-update.desktop; \
+    grep -q '^\[Desktop Entry\]' "$f"; \
+    sed -i '/^\[Desktop Entry\]/a NoDisplay=true' "$f"; \
+    grep -q '^NoDisplay=true' "$f"
+
 # Falkon on the taskbar: pinned after the browser in Aurora's panel layout
 # (both of its look-and-feel themes), for new users. Users who already have
 # a panel get it from a Plasma update script

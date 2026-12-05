@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=System Update
+Comment=Update Quine Linux and its apps, and see how it goes
+Icon=aurora-update
+Categories=System;
+Keywords=update;upgrade;rollback;bootc;
+Terminal=true
+Exec=quine-update
