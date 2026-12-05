@@ -1,0 +1,11 @@
+# Dependabot on the forge (quine-global/dependabot-core, forgejo/README.md):
+# Dependabot's version 2 format; every daily run checks everything (no
+# schedules, groups or ignore rules yet).
+version: 2
+updates:
+  - package-ecosystem: docker
+    directories:
+      - /
+      - /live
+  - package-ecosystem: pip
+    directory: /python
