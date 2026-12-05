@@ -3,10 +3,14 @@
 "Signed images"), keeping the base image's own rules: images from the name
 installed systems update from must carry a GPG signature by the "Quine Global
 Packages" key. The Containerfile runs it at build time."""
-import json
+import json, os
 
 PATH = "/etc/containers/policy.json"
-policy = json.load(open(PATH))
+# containers-common 0.70 (Fedora 45) ships its default only as
+# /usr/share/containers/policy.json, which the tools read when /etc has
+# none; an /etc file replaces it. Start from whichever is there.
+DEFAULT = "/usr/share/containers/policy.json"
+policy = json.load(open(PATH if os.path.exists(PATH) else DEFAULT))
 policy.setdefault("transports", {}).setdefault("docker", {})["registry.quineglobal.com/quine-linux"] = [{
     "type": "signedBy",
     "keyType": "GPGKeys",
