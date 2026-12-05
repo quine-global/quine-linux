@@ -1,0 +1,12 @@
+[Unit]
+Description=Watch for first-boot setup (plasma-setup) finishing
+
+# Changed, not Exists: the flag stays, and PathExists would start the
+# service again each time it finishes. It's only written once, when the
+# wizard is done.
+[Path]
+PathChanged=/etc/plasma-setup-done
+Unit=quine-plasma-setup-handoff.service
+
+[Install]
+WantedBy=paths.target

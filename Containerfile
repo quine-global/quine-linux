@@ -286,10 +286,12 @@ RUN /usr/libexec/quine-linux/build-menu && \
 # quine-pm-trace.service (iMacs only): names the device a hung resume was
 # in, at the next boot (overlay/usr/libexec/quine-linux/pm-trace;
 # docs/imac19-2-mic-fix.md, "Suspend hang").
+# quine-plasma-setup-handoff.path: ends first-boot setup's session if its
+# own logout stalls (overlay/usr/libexec/quine-linux/plasma-setup-handoff).
 RUN systemctl enable rpm-ostree-cleanup.timer cs8409-intmike-power-fixup.service \
       quine-update-check.timer quine-data-disk-relabel.service \
       quine-app-launchers.path quine-app-launchers.service quine-grow-root.service \
-      quine-pm-trace.service
+      quine-pm-trace.service quine-plasma-setup-handoff.path
 
 # User units, for every user (links in /etc/systemd/user/). A preset file
 # alone doesn't do it: nothing runs `systemctl --global preset` for files

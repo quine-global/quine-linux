@@ -1,0 +1,22 @@
+#!/bin/bash
+# First-boot setup (KDE's plasma-setup) runs in a session of its own, as
+# the plasma-setup user. When the wizard has made the account it writes
+# /etc/plasma-setup-done, closes, and asks Plasma to log out, so the login
+# screen comes up for the new user. On 2026-12-05 that logout stalled for 2
+# minutes, and meanwhile the setup user's empty desktop showed, in edit mode
+# ("Add Widgets..."), with no way on. quine-plasma-setup-handoff.path starts
+# this when the flag is written: give the normal logout 20 seconds, then end
+# the session ourselves. Setup is done by then; ending it loses nothing.
+set -u
+
+setup_sessions() {
+  loginctl list-sessions --no-legend | awk '$3 == "plasma-setup"'
+}
+
+for _ in $(seq 20); do
+  [ -n "$(setup_sessions)" ] || exit 0
+  sleep 1
+done
+
+echo "plasma-setup's session is still up 20 s after setup finished; ending it"
+loginctl terminate-user plasma-setup
