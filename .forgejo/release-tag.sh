@@ -4,7 +4,8 @@
 # with full history and a remote `origin` it can push tags to.
 #
 # Environment:
-#   BUMP     prerelease | release | patch | minor | major
+#   BUMP     patch | minor | major | prerelease | finish-prerelease
+#            (`release`, its old name, still works)
 #   PRE      prerelease label: alpha | beta | rc | none
 #   VERSION  exact version instead (1.0.0 or 1.0.0-rc.1, no v); optional
 #   DRY_RUN  true: only say what it would tag
@@ -47,9 +48,9 @@ else
       else
         next="$major.$minor.$patch-$PRE.1"
       fi ;;
-    release)
+    finish-prerelease | release)
       [ -n "$label" ] || {
-        echo "::error::$last is already a full release; for the next one, use bump: patch (or minor, major) with pre: none"
+        echo "::error::$last is already a full release, so there's no prerelease to finish; for the next version, use bump: patch (or minor, major) with pre: none"
         exit 1
       }
       next="$major.$minor.$patch" ;;

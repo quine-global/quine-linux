@@ -1,19 +1,22 @@
 name: Release
 
-# Starts a release: works out the next version from the newest v* tag, tags
-# main's commit with it, and pushes the tag. That tag push starts iso.yml,
-# which builds both architectures, uploads their files to
+# Makes a new release: works out the next version from the newest v* tag,
+# tags main's commit with it, and pushes the tag. That tag push starts
+# iso.yml, which builds both architectures, uploads their files to
 # <bucket>/releases/<tag>/ and makes the Forgejo release.
 #
-# Run it from Actions → Release → Run workflow (for a beta, Beta release
-# does the same in one click). The work is .forgejo/release-tag.sh. `bump`:
-# - prerelease: the next prerelease. v0.1.0-alpha.2 → v0.1.0-alpha.3. With
-#   another `pre`: v0.1.0-alpha.2 → v0.1.0-beta.1. After a full release:
-#   v0.1.0 → v0.1.1-alpha.1.
-# - release: the full release of the current prerelease, v0.1.0-rc.2 → v0.1.0.
+# Run it from Actions → Release → Run workflow. With the defaults (patch,
+# pre none) it's the next version: v0.1.4 → v0.1.5. For a beta, Beta release
+# does it in one click. The work is .forgejo/release-tag.sh. `bump`:
 # - patch, minor, major: v0.1.0 → v0.1.1, v0.2.0, v1.0.0, or, with `pre`
 #   other than none, v0.1.1-alpha.1 and so on. From a prerelease, patch
 #   moves past it too: v0.1.0-alpha.2 → v0.1.1.
+# - prerelease: the next prerelease. v0.1.0-alpha.2 → v0.1.0-alpha.3. With
+#   another `pre`: v0.1.0-alpha.2 → v0.1.0-beta.1. After a full release:
+#   v0.1.0 → v0.1.1-alpha.1.
+# - finish-prerelease: the full release of the current prerelease,
+#   v0.1.0-rc.2 → v0.1.0. (Was called `release`, which read as "make a
+#   release" and failed after a full one, 2026-12-05.)
 # `version` (e.g. 1.0.0, without the v) skips all that.
 # `dry_run` says what it would tag, and tags nothing. It tags main's newest
 # commit not marked [skip ci]: Forgejo wouldn't build a tag on one.
@@ -26,15 +29,15 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: What to release
+        description: Which version (patch is the next one, v0.1.4 → v0.1.5)
         type: choice
-        options: [prerelease, release, patch, minor, major]
-        default: prerelease
+        options: [patch, minor, major, prerelease, finish-prerelease]
+        default: patch
       pre:
-        description: Prerelease label (prerelease, patch, minor and major)
+        description: Prerelease label, or none for a full release
         type: choice
-        options: [alpha, beta, rc, none]
-        default: alpha
+        options: [none, alpha, beta, rc]
+        default: none
       version:
         description: Exact version instead (e.g. 1.0.0 or 1.0.0-rc.1; no v)
         type: string
