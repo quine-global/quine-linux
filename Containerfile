@@ -47,7 +47,7 @@ RUN set -eux; \
     RELEASE="$(rpm -q kernel-core --qf '%{RELEASE}')"; \
     ARCH="$(rpm -q kernel-core --qf '%{ARCH}')"; \
     echo "Building snd-hda-codec-cs8409 against kernel ${NVR}"; \
-    dnf install -y gcc make elfutils-libelf-devel bc perl patch; \
+    dnf install -y gcc make elfutils-libelf-devel bc perl patch xz; \
     dnf install -y "kernel-devel-${NVR}" \
       || dnf install -y "https://kojipkgs.fedoraproject.org/packages/kernel/${VERSION}/${RELEASE}/${ARCH}/kernel-devel-${NVR}.rpm"; \
     echo "${NVR}" > /kernel-nvr.txt

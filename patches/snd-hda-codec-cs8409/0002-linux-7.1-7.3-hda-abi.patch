@@ -1,21 +1,56 @@
+diff -ru a/Makefile b/Makefile
+--- a/Makefile
++++ b/Makefile
+@@ -10,12 +10,37 @@
+ # debug build flags
+ #KBUILD_EXTRA_CFLAGS = "-DCONFIG_SND_DEBUG=1 -DMYSOUNDDEBUGFULL -DAPPLE_PINSENSE_FIXUP -DAPPLE_CODECS -DCONFIG_SND_HDA_RECONFIG=1 -Wno-unused-variable -Wno-unused-function"
+ # normal build flags
+-KBUILD_EXTRA_CFLAGS = "-DAPPLE_PINSENSE_FIXUP -DAPPLE_CODECS -DCONFIG_SND_HDA_RECONFIG=1 -Wno-unused-variable -Wno-unused-function"
++KBUILD_EXTRA_CFLAGS = "-DAPPLE_PINSENSE_FIXUP -DAPPLE_CODECS -DCONFIG_SND_HDA_RECONFIG=1 -Wno-unused-variable -Wno-unused-function $(CS8409_FEATURES)"
+ 
+ ifdef KVER
+ KDIR := /lib/modules/$(KVER)
+ else
+ KDIR := /lib/modules/$(shell uname -r)
++endif
++
++# The vendored copies of the kernel's internal HDA headers must match the
++# kernel's structs, which change in stable updates too (backported unevenly,
++# so not by version): detect each change from the kernel being built for.
++ifeq ($(KERNELRELEASE),)
++# codec->jacktbl as a linked list: the public header says so.
++ifneq ($(shell grep -s jacktbl_last $(KDIR)/build/include/sound/hda_codec.h),)
++CS8409_FEATURES += -DCS8409_JACKTBL_LIST
++endif
++# hda_multi_out.share_spdif_kctl is in an internal header kernel-devel
++# doesn't ship: look for the field's name in snd-hda-codec's BTF.
++HDA_CODEC_KO := $(firstword $(wildcard $(KDIR)/kernel/sound/hda/common/snd-hda-codec.ko*) $(wildcard $(KDIR)/kernel/sound/pci/hda/snd-hda-codec.ko*))
++ifeq ($(HDA_CODEC_KO),)
++$(error snd-hda-codec.ko not found under $(KDIR)/kernel/sound: install the kernel's modules (kernel-modules) to build)
++endif
++HDA_CODEC_CAT := $(if $(filter %.xz,$(HDA_CODEC_KO)),xz -dc,$(if $(filter %.zst,$(HDA_CODEC_KO)),zstd -dc,$(if $(filter %.gz,$(HDA_CODEC_KO)),gzip -dc,cat)))
++ifneq ($(shell $(HDA_CODEC_CAT) $(HDA_CODEC_KO) | grep -c -a hda_multi_out),0)
++ifneq ($(shell $(HDA_CODEC_CAT) $(HDA_CODEC_KO) | grep -c -a share_spdif_kctl),0)
++CS8409_FEATURES += -DCS8409_SHARE_SPDIF_KCTL
++endif
++else
++$(error $(HDA_CODEC_KO) has no BTF type info to check hda_multi_out against)
++endif
++$(info snd-hda-codec-cs8409: kernel features:$(if $(CS8409_FEATURES),$(CS8409_FEATURES), none))
+ endif
+ 
+ all:
 diff -ru a/hda_jack.h b/hda_jack.h
 --- a/hda_jack.h
 +++ b/hda_jack.h
-@@ -9,6 +9,7 @@
- #define __SOUND_HDA_JACK_H
- 
- #include <linux/err.h>
-+#include <linux/version.h>
- #include <sound/jack.h>
- 
- struct auto_pin_cfg;
-@@ -44,6 +45,11 @@
+@@ -44,6 +44,12 @@
  	int type;
  	int button_state;
  	struct snd_jack *jack;
-+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
-+	/* Linux 7.3 keeps the jacks in a linked list (codec->jacktbl,
-+	 * jacktbl_last, jacktbl_used), not a snd_array. */
++#ifdef CS8409_JACKTBL_LIST
++	/* Kernels with codec->jacktbl as a linked list (jacktbl,
++	 * jacktbl_last, jacktbl_used): 7.3.6 on, and backported to some
++	 * stable lines. The Makefile detects it. */
 +	struct hda_jack_tbl *next;
 +#endif
  };
@@ -24,23 +59,15 @@ diff -ru a/hda_jack.h b/hda_jack.h
 diff -ru a/hda_local.h b/hda_local.h
 --- a/hda_local.h
 +++ b/hda_local.h
-@@ -10,6 +10,8 @@
- #ifndef __SOUND_HDA_LOCAL_H
- #define __SOUND_HDA_LOCAL_H
- 
-+#include <linux/version.h>
-+
- /* We abuse kcontrol_new.subdev field to pass the NID corresponding to
-  * the given new control.  If id.subdev has a bit flag HDA_SUBDEV_NID_FLAG,
-  * snd_hda_ctl_add() takes the lower-bit subdev value as a valid NID.
-@@ -219,6 +221,12 @@
+@@ -219,6 +219,13 @@
  	unsigned int spdif_rates;
  	unsigned int spdif_maxbps;
  	u64 spdif_formats;
-+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 1, 0)
-+	/* Linux 7.1 added this; without it, struct hda_gen_spec (which
-+	 * embeds this struct) is laid out differently here than in the
-+	 * kernel's generic parser. */
++#ifdef CS8409_SHARE_SPDIF_KCTL
++	/* Kernels with this field (7.1 on, and backported to 7.0.y): without
++	 * it, struct hda_gen_spec (which embeds this struct) is laid out
++	 * differently here than in the kernel's generic parser. The
++	 * Makefile detects it. */
 +	struct snd_kcontrol *share_spdif_kctl; /* cached shared SPDIF switch */
 +#endif
  };
@@ -53,9 +80,9 @@ diff -ru a/patch_cirrus_apple.h b/patch_cirrus_apple.h
  }
  
  
-+/* How many jacks the codec has: a snd_array before Linux 7.3, a linked
-+ * list with a count since. */
-+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
++/* How many jacks the codec has: a snd_array, or a linked list with a
++ * count (CS8409_JACKTBL_LIST, from the Makefile). */
++#ifdef CS8409_JACKTBL_LIST
 +#define CS8409_JACKTBL_USED(codec) ((codec)->jacktbl_used)
 +#else
 +#define CS8409_JACKTBL_USED(codec) ((codec)->jacktbl.used)
@@ -65,7 +92,7 @@ diff -ru a/patch_cirrus_apple.h b/patch_cirrus_apple.h
  static struct hda_jack_tbl *
  cs8409_any_jack_tbl_get_from_nid(struct hda_codec *codec, hda_nid_t nid)
  {
-+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
++#ifdef CS8409_JACKTBL_LIST
 +        struct hda_jack_tbl *jack;
 +
 +        if (!nid)
@@ -90,7 +117,7 @@ diff -ru a/patch_cirrus_apple.h b/patch_cirrus_apple.h
  
          if (jack)
                  return jack;
-+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
++#ifdef CS8409_JACKTBL_LIST
 +        /* As the kernel's own snd_hda_jack_tbl_new() does, so that
 +         * snd_hda_jack_tbl_clear() frees it like its own. */
 +        jack = kzalloc(sizeof(*jack), GFP_KERNEL);
@@ -129,7 +156,7 @@ diff -ru a/patch_cirrus_apple.h b/patch_cirrus_apple.h
          struct hda_jack_callback *cb;
  
 -        for (i = 0; i < codec->jacktbl.used; i++, jack++) {
-+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
++#ifdef CS8409_JACKTBL_LIST
 +        for (i = 0, jack = codec->jacktbl; jack; i++, jack = jack->next) {
 +#else
 +        for (i = 0, jack = codec->jacktbl.list; i < codec->jacktbl.used; i++, jack++) {
