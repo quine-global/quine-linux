@@ -54,12 +54,14 @@ RUN set -eux; \
 
 COPY patches/snd-hda-codec-cs8409/vendor/ /usr/src/snd-hda-codec-cs8409/
 COPY patches/snd-hda-codec-cs8409/0001-imac19-2-force-intmike-adc-nid-fallback.patch /tmp/
+COPY patches/snd-hda-codec-cs8409/0002-linux-7.1-7.3-hda-abi.patch /tmp/
 
 # --fuzz=0: fail loudly on a context mismatch (e.g. a future kernel bump that
 # shifts this file) instead of silently mis-patching.
 RUN set -eux; \
     cd /usr/src/snd-hda-codec-cs8409; \
     patch -p1 --fuzz=0 < /tmp/0001-imac19-2-force-intmike-adc-nid-fallback.patch; \
+    patch -p1 --fuzz=0 < /tmp/0002-linux-7.1-7.3-hda-abi.patch; \
     make KVER="$(cat /kernel-nvr.txt)"; \
     mkdir -p /output; \
     cp snd-hda-codec-cs8409.ko /output/

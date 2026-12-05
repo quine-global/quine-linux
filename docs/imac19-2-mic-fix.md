@@ -162,6 +162,9 @@ live on the running system, specifically to avoid a documented panic risk
   the actual functional change, kept separate from the vendored copy so it's
   easy to re-diff if/when PR #30 lands upstream and this vendoring can be
   dropped.
+- `patches/snd-hda-codec-cs8409/0002-linux-7.1-7.3-hda-abi.patch` — keeps the
+  vendored kernel headers' structs in step with Linux 7.1 and 7.3 (see
+  `PROVENANCE.md`, "Our changes", and its note on kernel bumps).
 - `Containerfile` — a new `kmod-builder` stage installs kernel headers
   matching the exact kernel shipped in the `aurora:stable` base image
   (pinned by digest, shared between both stages via a single `ARG`, so they

@@ -54,6 +54,31 @@ vendored tree at image-build time, not folded into the vendored copy:
 
 - `0001-imac19-2-force-intmike-adc-nid-fallback.patch` — see
   `../../docs/imac19-2-mic-fix.md` for the full root-cause writeup.
+- `0002-linux-7.1-7.3-hda-abi.patch` — keeps the vendored copies of the
+  kernel's internal HDA headers in step with newer kernels, each change
+  behind a `LINUX_VERSION_CODE` check so older kernels build as before:
+  - Linux 7.1 added `share_spdif_kctl` to the end of `struct hda_multi_out`,
+    which `struct hda_gen_spec` embeds. Without it the module still built,
+    but its `hda_gen_spec` was 8 bytes shorter than the kernel's generic
+    parser's, with every field from `multiout` on at a different offset:
+    images built against 7.1 and 7.2 (7.2.11 in December 2026) shipped
+    that mismatch.
+  - Linux 7.3 made `codec->jacktbl` a linked list (`jacktbl`,
+    `jacktbl_last`, `jacktbl_used`, and `next` in `struct hda_jack_tbl`)
+    instead of a `snd_array`: the copied jack routines in
+    `patch_cirrus_apple.h` walk and grow it as the kernel's `jack.c` does,
+    so the kernel frees the driver's entries like its own. 7.3 failed to
+    compile without it.
+
+  Checked 2026-12-05 by building against 7.2.11 and 7.3.6 and comparing
+  `sizeof` of `hda_multi_out`, `hda_gen_spec`, `hda_jack_tbl` and the offset
+  of `hda_gen_spec.autocfg` between these headers and the kernel's own
+  (`sound/hda/common/`, `sound/hda/codecs/generic.h` at that tag): equal.
+
+**On a kernel bump**, diff the kernel's `sound/hda/common/hda_local.h`,
+`hda_jack.h`, `hda_auto_parser.h` and `sound/hda/codecs/generic.h` between
+the old and the new tag: any change to a struct in them changes this
+module's ABI with the kernel without breaking its build.
 
 Keeping "what upstream wrote" (this directory) and "what we changed" (the
 `.patch` file) separate makes it trivial to re-diff against a future upstream
