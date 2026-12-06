@@ -11,3 +11,5 @@ disable gpg-agent-ssh.socket
 # Flatpak apps in the user's installation open through quine-app-updates.
 enable quine-app-launchers.path
 enable quine-app-launchers.service
+# GTK4 + libadwaita windows get a bright border.
+enable quine-gtk4-flag-border.service

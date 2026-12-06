@@ -220,6 +220,19 @@ is off (`[Effect-overview] BorderActivate=9`). A user's own
 `~/.config/kwinrc`, which System Settings writes, still overrides it.
 It also turns on the Force Quit Monitor script (below).
 
+### GTK4 window border
+
+GTK4 + libadwaita apps don't draw KDE's native chrome, so their windows get a
+bright magenta/orange border (`window.csd`: libadwaita always forces
+client-side decoration, plain GTK4 on KWin doesn't; GTK3 and Qt apps are
+untouched). The CSS is `overlay/usr/share/quine-linux/gtk4-flag.css`. GTK4
+has no system-wide user stylesheet and Flatpak apps can't see the host's
+`/usr/share`, so `quine-gtk4-flag-border.service` copies it to
+`~/.config/gtk-4.0/quine-flag.css` at each login and adds
+`@import 'quine-flag.css';` to `gtk.css`
+(`overlay/usr/libexec/quine-linux/gtk4-flag-border`). To turn it off:
+`systemctl --user mask quine-gtk4-flag-border.service` and remove that line.
+
 ### Force Quit Monitor
 
 Force Quit Monitor (`force-quit-gui`, from swap-watchdog) runs from login

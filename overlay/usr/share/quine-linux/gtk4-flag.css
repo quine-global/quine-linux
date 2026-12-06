@@ -1,0 +1,10 @@
+/* Quine Linux: flag GTK4 + libadwaita windows with a bright border, since
+   they don't draw KDE's native chrome. libadwaita always forces client-side
+   decoration, so its windows carry the "csd" class; a plain GTK4 window on
+   KWin takes server-side decoration and doesn't. GTK3 and Qt apps never read
+   this file. Copied to ~/.config/gtk-4.0/ at login by gtk4-flag-border. */
+window.csd {
+  border: 4px solid #ff0099;
+  outline: 2px solid #ff6600;
+  outline-offset: -2px;
+}

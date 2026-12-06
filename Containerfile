@@ -319,9 +319,12 @@ RUN systemctl enable rpm-ostree-cleanup.timer cs8409-intmike-power-fixup.service
 # gpg-agent.socket: both agents, socket-activated. gpg-agent's ssh socket
 # (gpg-agent-ssh.socket) stays off, so SSH keys go to ssh-agent only.
 # quine-app-launchers.{path,service}: the same as the system ones, for apps
-# in the user's own Flatpak installation.
+# in the user's own Flatpak installation. quine-gtk4-flag-border.service: the
+# GTK4 window border, at each login (overlay/usr/libexec/quine-linux/
+# gtk4-flag-border).
 RUN systemctl --global enable disk-cleanup.timer ssh-agent.socket gpg-agent.socket \
-      quine-app-launchers.path quine-app-launchers.service && \
+      quine-app-launchers.path quine-app-launchers.service \
+      quine-gtk4-flag-border.service && \
     systemctl --global disable gpg-agent-ssh.socket && \
     test -L /etc/systemd/user/sockets.target.wants/ssh-agent.socket && \
     test -L /etc/systemd/user/sockets.target.wants/gpg-agent.socket && \

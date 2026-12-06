@@ -1,0 +1,10 @@
+[Unit]
+Description=Give GTK4 + libadwaita windows a bright border
+Documentation=file:///usr/libexec/quine-linux/gtk4-flag-border
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/quine-linux/gtk4-flag-border
+
+[Install]
+WantedBy=default.target

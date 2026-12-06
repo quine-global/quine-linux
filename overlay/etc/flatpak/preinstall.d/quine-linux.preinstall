@@ -25,6 +25,11 @@ IsRuntime=false
 Branch=stable
 IsRuntime=false
 
+# Webcamoid: webcam viewer and recorder, from Flathub.
+[Flatpak Preinstall io.github.webcamoid.Webcamoid]
+Branch=stable
+IsRuntime=false
+
 # KeyMaker: makes and manages SSH keys (ssh-agent holds them; see README,
 # "SSH and GPG agents"). Our fork's build (new keys get id_ed25519 etc.
 # when free), from our own repo, remotes.d/quine.flatpakrepo: the

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Gives GTK4 + libadwaita windows a bright border (README "GTK4 window
+# border"; /usr/share/quine-linux/gtk4-flag.css). Run at every login by
+# quine-gtk4-flag-border.service.
+#
+# GTK4 has no system-wide user stylesheet, only ~/.config/gtk-4.0/gtk.css,
+# and Flatpak apps can't see the host's /usr/share. So this copies the CSS
+# next to gtk.css (refreshed each login, so a change in the image reaches
+# everyone) and makes sure gtk.css imports it, as Plasma's GTK settings do
+# with colors.css. The rest of gtk.css is left alone.
+#
+# To turn it off: systemctl --user mask quine-gtk4-flag-border.service, then
+# remove the @import line from ~/.config/gtk-4.0/gtk.css.
+set -euo pipefail
+
+dir="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0"
+import="@import 'quine-flag.css';"
+
+mkdir -p "$dir"
+install -m 644 /usr/share/quine-linux/gtk4-flag.css "$dir/quine-flag.css"
+touch "$dir/gtk.css"
+# At the top: CSS takes @import only before any other rule.
+if ! grep -qxF "$import" "$dir/gtk.css"; then
+  { printf '%s\n' "$import"; cat "$dir/gtk.css"; } >"$dir/gtk.css.new"
+  mv "$dir/gtk.css.new" "$dir/gtk.css"
+fi
