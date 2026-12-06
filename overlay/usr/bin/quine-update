@@ -94,7 +94,12 @@ update() {
   [ -n "$since" ] || since=$(date -d "$(systemctl show -p ActiveEnterTimestamp --value uupd.service)" '+%F %T')
   printf '%sCtrl+C stops watching; the update keeps going.%s\n\n' "$d" "$n"
 
-  journalctl -f -u uupd.service --since "$since" -o cat 2>/dev/null | show_log &
+  # journalctl itself is the background job ($!), with show_log reading it
+  # through a process substitution: killing it then ends both. As a pipeline
+  # (journalctl | show_log &), $! was the show_log end, and the kill left
+  # `journalctl -f` running; with uupd done it never writes again, so it
+  # never exits, and the menu hung waiting for it after the update.
+  journalctl -f -u uupd.service --since "$since" -o cat 2>/dev/null > >(show_log) &
   local follower=$!
   trap 'kill $follower 2>/dev/null; trap - INT' INT
   # Still starting (activating) or running: keep watching.
