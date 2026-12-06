@@ -182,6 +182,16 @@ RUN /usr/lib/quine-linux/python/bin/python3 -c \
 RUN dnf remove -y plasma-welcome Sunshine kde-connect kdeconnectd kde-connect-libs \
       kdebugsettings kwalletmanager5
 
+# The terminal's welcome banner (Universal Blue's ublue-motd: a template and
+# a random tip, shown by every new shell) says Quine Linux, not Aurora. Only
+# the name: the commands, links and the image line stay as they are.
+RUN set -eux; \
+    d=/usr/share/ublue-os/motd; \
+    grep -q 'Aurora' "$d/template.md"; \
+    sed -i 's/Aurora/Quine Linux/g' "$d/template.md" "$d"/tips/*.md; \
+    ! grep -rq 'Aurora' "$d"; \
+    grep -q '^# Welcome to Quine Linux' "$d/template.md"
+
 # System Update is ours (quine-update, a menu that shows the update as it
 # runs: overlay/usr/bin/quine-update); Aurora's, which runs `ujust update`
 # in a terminal, is hidden so search doesn't offer both.
