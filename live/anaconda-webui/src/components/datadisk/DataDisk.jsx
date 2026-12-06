@@ -21,7 +21,7 @@ import { Content } from "@patternfly/react-core/dist/esm/components/Content/inde
 import { Form, FormGroup } from "@patternfly/react-core/dist/esm/components/Form/index.js";
 import { Radio } from "@patternfly/react-core/dist/esm/components/Radio/index.js";
 
-import { StorageContext } from "../../contexts/Common.jsx";
+import { PageContext, StorageContext } from "../../contexts/Common.jsx";
 import { useOriginalDevices } from "../../hooks/Storage.jsx";
 
 const _ = cockpit.gettext;
@@ -41,7 +41,11 @@ const diskOf = (devices, device) => {
     return d;
 };
 
-export const DataDisk = ({ setIsFormValid }) => {
+export const DataDisk = () => {
+    // A page says whether Next is allowed through PageContext (anaconda-webui
+    // 90; it was a prop before, and calling the missing prop crashed the
+    // installer on entering this step: "TypeError: t is not a function").
+    const { setIsFormValid } = useContext(PageContext);
     const devices = useOriginalDevices();
     const { diskSelection } = useContext(StorageContext);
     const selectedDisks = useMemo(() => diskSelection?.selectedDisks || [], [diskSelection]);
