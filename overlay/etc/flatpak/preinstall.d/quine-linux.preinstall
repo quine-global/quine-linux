@@ -25,6 +25,11 @@ IsRuntime=false
 Branch=stable
 IsRuntime=false
 
+# Haruna: video player (KDE's, on mpv), from Flathub.
+[Flatpak Preinstall org.kde.haruna]
+Branch=stable
+IsRuntime=false
+
 # Webcamoid: webcam viewer and recorder, from Flathub.
 [Flatpak Preinstall io.github.webcamoid.Webcamoid]
 Branch=stable
