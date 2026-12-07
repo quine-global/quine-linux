@@ -1,6 +1,10 @@
-# Proposal: Kickoff's "Update Now" opens quine-update, not `ujust update`
+# Proposal: Kickoff's "Update Now" opens quine-update, not `ujust update`; no nightly update
 
 Status: **proposed, not implemented**. Written 2026-12-07.
+
+Two changes: the update bar's button goes through quine-update (below), and
+the system updates only when someone asks it to, not every night
+([No nightly update](#no-nightly-update)).
 
 ## Problem
 
@@ -65,7 +69,81 @@ go straight into the update, add an argument to quine-update (e.g.
 menu, and an `Actions=` entry in its desktop file for the bar to launch;
 that's a second step, not needed for this fix.
 
-## Checks
+## No nightly update
+
+### Problem
+
+Aurora's `uupd.timer` runs `uupd.service` every night at 04:00 (within
+15 minutes, `Persistent=true`, so it catches up after a night off or
+asleep). It's enabled by Aurora's preset
+(`/usr/lib/systemd/system-preset/89-aurora.preset`: `enable uupd.timer`).
+Each run downloads and stages a new system image, updates Flatpaks, Homebrew
+and distroboxes, and the next restart is into the new version, whether or
+not anyone chose to update. Most of quine-linux's update machinery exists to
+soften that: `update-confirm`'s "Is everything working?", `update-rollback`,
+`update-skip-rejected`.
+
+With the update bar (`quine-update-check.timer`, every 4 hours) and
+quine-update, the user already sees when an update is out and can start it.
+Updates can be the user's decision.
+
+### Change
+
+A drop-in in the overlay that keeps the timer from firing unless asked,
+`overlay/usr/lib/systemd/system/uupd.timer.d/50-quine-on-request.conf`:
+
+```ini
+# Quine Linux updates when you ask (System Update, or Kickoff's update bar),
+# not every night. To have Aurora's nightly update back:
+#   sudo mkdir -p /etc/quine-linux && sudo touch /etc/quine-linux/nightly-updates
+[Unit]
+ConditionPathExists=/etc/quine-linux/nightly-updates
+```
+
+Why a condition in `/usr` rather than `systemctl disable uupd.timer` in the
+`Containerfile` or a `disable uupd.timer` preset:
+
+- Presets only apply on a new install (or `systemctl preset`), and the
+  enable symlink on an installed machine lives in its own `/etc`. Whether a
+  new image's `/etc` removing it reaches existing machines depends on
+  ostree's `/etc` merge; a drop-in in `/usr` reaches every machine with the
+  next image, for sure.
+- The timer stays enabled, so turning nightly updates back on is one file
+  in `/etc` and needs no new image; a timer whose condition fails is simply
+  skipped, not failed.
+
+`uupd.service` itself is untouched, so quine-update's **Update now**
+(`systemctl start uupd.service`) and, after the change above, the bar's
+**Update Now** keep working, with `update-skip-rejected` and
+`update-failed` as before.
+
+### What changes for users
+
+- The system image only changes when someone runs System Update. Security
+  fixes wait for that, so the update bar is now the only reminder: keep it,
+  and consider a notification after an update has been available for some
+  days (`update-check` knows `new.timestamp`).
+- Flatpak, Homebrew and distrobox updates stop being nightly as well, since
+  uupd does them all in one run. Apps that update on launch
+  (`quine-app-updates`, README "App updates on launch") still do; anything
+  else waits for System Update.
+- `update-confirm` and `update-rollback` still matter (an update the user
+  started can still go wrong); `update-skip-rejected` matters less, as a
+  user who rolled back is unlikely to start the same update again, but it
+  costs nothing to keep.
+- The README's "Graceful updates" and "System Update" sections describe the
+  nightly update; they need rewording to say it's off, and how to turn it
+  back on.
+
+### Checks
+
+- On a build with the drop-in: `systemctl list-timers uupd.timer` shows it,
+  and at its time the journal says the condition wasn't met
+  (`journalctl -u uupd.timer -u uupd.service`), with no uupd run.
+- `touch /etc/quine-linux/nightly-updates`: the next 04:00 runs uupd.
+- quine-update's **Update now** still starts `uupd.service`.
+
+## Checks (Update Now)
 
 - On a build with the change, with `update-status.json` saying
   `"available"`: Update Now opens a terminal with quine-update, and its
