@@ -96,6 +96,7 @@ A drop-in in the overlay that keeps the timer from firing unless asked,
 # Quine Linux updates when you ask (System Update, or Kickoff's update bar),
 # not every night. To have Aurora's nightly update back:
 #   sudo mkdir -p /etc/quine-linux && sudo touch /etc/quine-linux/nightly-updates
+#   sudo systemctl start uupd.timer    (or restart)
 [Unit]
 ConditionPathExists=/etc/quine-linux/nightly-updates
 ```
@@ -109,8 +110,10 @@ Why a condition in `/usr` rather than `systemctl disable uupd.timer` in the
   ostree's `/etc` merge; a drop-in in `/usr` reaches every machine with the
   next image, for sure.
 - The timer stays enabled, so turning nightly updates back on is one file
-  in `/etc` and needs no new image; a timer whose condition fails is simply
-  skipped, not failed.
+  in `/etc` and needs no new image. A timer's condition is checked when the
+  timer starts (at boot), not each time it elapses: with the file missing,
+  the timer is skipped at boot, not failed, and never fires; after adding
+  the file, it fires from the next boot (or `systemctl start uupd.timer`).
 
 `uupd.service` itself is untouched, so quine-update's **Update now**
 (`systemctl start uupd.service`) and, after the change above, the bar's
@@ -137,10 +140,12 @@ Why a condition in `/usr` rather than `systemctl disable uupd.timer` in the
 
 ### Checks
 
-- On a build with the drop-in: `systemctl list-timers uupd.timer` shows it,
-  and at its time the journal says the condition wasn't met
-  (`journalctl -u uupd.timer -u uupd.service`), with no uupd run.
-- `touch /etc/quine-linux/nightly-updates`: the next 04:00 runs uupd.
+- On a build with the drop-in, after boot: `systemctl status uupd.timer`
+  says inactive with the condition unmet, `systemctl list-timers` doesn't
+  list it, and no uupd run shows in `journalctl -u uupd.service`.
+- `touch /etc/quine-linux/nightly-updates` then
+  `systemctl start uupd.timer`: the timer is listed, and runs uupd at
+  04:00.
 - quine-update's **Update now** still starts `uupd.service`.
 
 ## Checks (Update Now)
