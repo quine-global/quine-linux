@@ -218,7 +218,10 @@ preinstalled (`overlay/etc/flatpak/preinstall.d/quine-linux.preinstall`).
 KWin defaults for every user. The top-left hot corner that opens Overview
 is off (`[Effect-overview] BorderActivate=9`). A user's own
 `~/.config/kwinrc`, which System Settings writes, still overrides it.
-It also turns on the Force Quit Monitor script (below).
+It also turns on the Force Quit Monitor script (below), and drops the
+minimize button from title bars, leaving maximize and close
+(`[org.kde.kdecoration2] ButtonsOnRight=AX`); windows still minimize from
+the taskbar and the window menu.
 
 ### GTK4 window border
 

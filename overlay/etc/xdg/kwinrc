@@ -13,3 +13,11 @@ BorderActivate=9
 # Quit Monitor"). Also on by default in its metadata; this keeps it on.
 [Plugins]
 quine-force-quit-monitorEnabled=true
+
+# No minimize button in title bars: just maximize and close (KWin's
+# default is IAX; I = minimize, A = maximize, X = close). Windows still
+# minimize from the taskbar and the window menu (Alt+F3). Change it in
+# System Settings → Colors & Themes → Window Decorations → Configure
+# Titlebar Buttons.
+[org.kde.kdecoration2]
+ButtonsOnRight=AX
