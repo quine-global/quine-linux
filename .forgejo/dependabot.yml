@@ -1,11 +1,13 @@
 # Dependabot on the forge (quine-global/dependabot-core, forgejo/README.md):
 # Dependabot's version 2 format; every daily run checks everything (no
-# schedules, groups or ignore rules yet).
+# schedules).
 version: 2
 updates:
   - package-ecosystem: docker
     directories:
       - /
       - /live
-  - package-ecosystem: pip
+  # uv, not pip: python/ is pyproject.toml with uv.lock, which pip's
+  # updater doesn't read (it found no dependencies).
+  - package-ecosystem: uv
     directory: /python
