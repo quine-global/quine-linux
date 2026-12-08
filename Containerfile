@@ -240,6 +240,20 @@ RUN set -eux; \
     sed -n '/^\[Panel\]\[ContainmentActions\]$/,/^\[/p' "$shell/defaults" | grep -qx 'RightButton;NoModifier=org.quine.taskbarmenu'; \
     sed -n '/^\[Desktop\]\[ContainmentActions\]$/,/^\[/p' "$shell/defaults" | grep -qx 'RightButton;NoModifier=org.kde.contextmenu'
 
+# Central Package (Bazaar): our name and logo on its Curated page, over
+# Aurora's (/etc/bazaar/curated.yaml, from Aurora's common layer; Bazaar
+# reads it from the host as /run/host/etc/bazaar). The logo is
+# overlay/etc/bazaar/quine-logo.png; Aurora's came from getaurora.dev.
+RUN set -eux; \
+    f=/etc/bazaar/curated.yaml; \
+    test -f /etc/bazaar/quine-logo.png; \
+    grep -q 'title: "Aurora Recommends"' "$f"; \
+    grep -q 'https://getaurora.dev/aurora-trans.svg' "$f"; \
+    sed -i -e 's|title: "Aurora Recommends"|title: "Quine Recommends"|' \
+           -e 's|https://getaurora.dev/aurora-trans.svg|file:///run/host/etc/bazaar/quine-logo.png|' \
+           -e 's|alt: "Aurora Logo"|alt: "Quine Linux logo"|' "$f"; \
+    ! grep -n 'Aurora Recommends\|getaurora.dev/aurora-trans\|Aurora Logo' "$f"
+
 # Our name, over Aurora's, in os-release: what the installer (its title and
 # "Let's install ... now"), Plasma's About page and fastfetch show, and new
 # installs' default hostname. Aurora's build (18-image-info.sh) wrote these;

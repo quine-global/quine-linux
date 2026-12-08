@@ -254,6 +254,16 @@ Plasma update script
 (`overlay/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/91-quine-pin-falkon.js`),
 so if they unpin it, it stays unpinned.
 
+### Central Package's Curated page
+
+Central Package (Bazaar) builds its Curated page from
+`/etc/bazaar/curated.yaml`, which Aurora's common layer ships and Bazaar reads
+from the host (`/run/host/etc/bazaar`). The Containerfile renames its
+"Aurora Recommends" section to "Quine Recommends" and replaces the banner's
+Aurora logo (loaded from getaurora.dev) with ours,
+`overlay/etc/bazaar/quine-logo.png`. The window title still says "Bazaar":
+that's hard-coded in the app (`bz-window.c`), not configurable.
+
 ### System Update: `quine-update`
 
 The start menu's **System Update** (`overlay/usr/bin/quine-update`, in a
