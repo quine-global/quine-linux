@@ -246,6 +246,31 @@ the taskbar, Alt+Tab and the pager while it's minimized, and puts it back
 when it's shown. KWin has to do this because a Wayland app can't ask for it
 itself.
 
+### The shutdown screen
+
+From Shut Down, Restart or Log Out until the session ends, every screen
+dims and shows a spinner with "Shutting down" (or "Restarting", "Logging
+out") while apps close, and "Waiting for apps to close" after 5 seconds.
+`quine-shutdown-screen.service` runs
+`overlay/usr/libexec/quine-linux/shutdown-screen` (PyQt6) from login. It
+has no window until a logout starts. The screen is
+`overlay/usr/share/quine-linux/shutdown-screen/ShutdownScreen.qml`.
+
+- **How it knows:** every logout is a call to `org.kde.Shutdown`, which
+  starts `plasma-shutdown`. `busctl monitor` shows the helper those calls.
+- **Cancelled logouts:** an app can refuse to close, or the user can press
+  "Cancel Logout" in KWin's "did not close" notification. Then
+  `plasma-shutdown` quits, its name goes away, and the screen fades out.
+- **App prompts stay visible:** a KWin script loaded for the logout
+  (`bring-up-prompts.js`) puts what apps ask while closing ("Save
+  changes?") above the dim. That covers windows that appear during the
+  logout, and windows still open 3 seconds after KWin asked them to close,
+  for apps that ask inside their own window. On a cancel, they lose
+  keep-above again. KWin's notification is above the screen already.
+- **Try it:** `/usr/libexec/quine-linux/shutdown-screen --preview
+  [shutdown|reboot|logout]`; Esc or a click ends it.
+- **Turn it off:** `systemctl --user mask --now quine-shutdown-screen.service`.
+
 ### The taskbar's pinned apps
 
 Falkon is pinned after the browser. For new users, the Containerfile adds it

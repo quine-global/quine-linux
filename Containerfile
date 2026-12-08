@@ -135,6 +135,13 @@ COPY overlay/ /
 # alsa-tools provides hda-verb, used by cs8409-intmike-power-fixup.service.
 RUN dnf install -y alsa-tools
 
+# The shutdown screen (README "The shutdown screen";
+# overlay/usr/libexec/quine-linux/shutdown-screen): Fedora's PyQt6, on the
+# image's Qt, and Plasma's layer-shell QML module, which it draws with.
+RUN dnf install -y python3-pyqt6 layer-shell-qt && \
+    /usr/bin/python3 -c 'from PyQt6 import QtCore, QtDBus, QtQml, QtQuick; print("PyQt6", QtCore.PYQT_VERSION_STR, "on Qt", QtCore.QT_VERSION_STR)' && \
+    test -f /usr/lib64/qt6/qml/org/kde/layershell/qmldir
+
 # cloud-utils-growpart: growpart, which grow-root
 # (quine-grow-root.service) grows the root partition with when the disk
 # image is written to a bigger disk.
@@ -345,10 +352,12 @@ RUN systemctl enable rpm-ostree-cleanup.timer cs8409-intmike-power-fixup.service
 # quine-app-launchers.{path,service}: the same as the system ones, for apps
 # in the user's own Flatpak installation. quine-gtk4-flag-border.service: the
 # GTK4 window border, at each login (overlay/usr/libexec/quine-linux/
-# gtk4-flag-border).
+# gtk4-flag-border). quine-shutdown-screen.service: the screen dims while
+# shutting down, restarting or logging out (README "The shutdown screen").
 RUN systemctl --global enable disk-cleanup.timer ssh-agent.socket gpg-agent.socket \
       quine-app-launchers.path quine-app-launchers.service \
-      quine-gtk4-flag-border.service && \
+      quine-gtk4-flag-border.service quine-shutdown-screen.service && \
+    test -L /etc/systemd/user/plasma-workspace.target.wants/quine-shutdown-screen.service && \
     systemctl --global disable gpg-agent-ssh.socket && \
     test -L /etc/systemd/user/sockets.target.wants/ssh-agent.socket && \
     test -L /etc/systemd/user/sockets.target.wants/gpg-agent.socket && \
