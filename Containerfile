@@ -135,13 +135,6 @@ COPY overlay/ /
 # alsa-tools provides hda-verb, used by cs8409-intmike-power-fixup.service.
 RUN dnf install -y alsa-tools
 
-# The shutdown screen (README "The shutdown screen";
-# overlay/usr/libexec/quine-linux/shutdown-screen): Fedora's PyQt6, on the
-# image's Qt, and Plasma's layer-shell QML module, which it draws with.
-RUN dnf install -y python3-pyqt6 layer-shell-qt && \
-    /usr/bin/python3 -c 'from PyQt6 import QtCore, QtDBus, QtQml, QtQuick; print("PyQt6", QtCore.PYQT_VERSION_STR, "on Qt", QtCore.QT_VERSION_STR)' && \
-    test -f /usr/lib64/qt6/qml/org/kde/layershell/qmldir
-
 # cloud-utils-growpart: growpart, which grow-root
 # (quine-grow-root.service) grows the root partition with when the disk
 # image is written to a bigger disk.
@@ -273,21 +266,24 @@ RUN set -eux; \
 
 # Our own apps, from the forge's `quine` RPM group: each repo's rpm.yml
 # builds and uploads them (quine-global/layer-wizard, dnf-package-store,
-# swap-watchdog, quine-update). The repo is only used here, not left
-# configured: the apps update with the image. kdotool, which swap-watchdog
+# swap-watchdog, quine-update, quine-shutdown-screen). The repo is only used
+# here, not left configured: the apps update with the image. kdotool, which swap-watchdog
 # drives, is Fedora's; so is python3-pyqt6, quine-update's Qt bindings.
 # quine-update is System Update and everything around it (README "System
 # Update"); its preset enables quine-update-check.timer, the status
 # Kickoff's update bar shows. The checks: that, and that PyQt6 is Fedora's,
-# on the image's Qt.
+# on the image's Qt. quine-shutdown-screen dims the screen while shutting
+# down, restarting or logging out (README "The shutdown screen"); its preset
+# enables quine-shutdown-screen.service for every user.
 # Forgejo signs the repository metadata, not the packages, so dnf checks the
 # metadata (repo_gpgcheck), which pins each package's checksum.
 RUN dnf install -y \
       --repofrompath=quine,https://forge.in.quineglobal.com/api/packages/quine-global/rpm/quine \
       --setopt=quine.gpgcheck=0 --setopt=quine.repo_gpgcheck=1 \
       --setopt=quine.gpgkey=https://forge.in.quineglobal.com/api/packages/quine-global/rpm/repository.key \
-      layer-wizard dnf-package-store swap-watchdog quine-update && \
+      layer-wizard dnf-package-store swap-watchdog quine-update quine-shutdown-screen && \
     systemctl is-enabled quine-update-check.timer && \
+    systemctl --global is-enabled quine-shutdown-screen.service && \
     /usr/bin/python3 -c 'from PyQt6 import QtCore, QtQml, QtQuick, QtDBus; print("PyQt6", QtCore.PYQT_VERSION_STR, "on Qt", QtCore.QT_VERSION_STR)' && \
     rpm -qf "$(/usr/bin/python3 -c 'import PyQt6.QtCore as m; print(m.__file__)')" | grep -q '^python3-pyqt6'
 
@@ -352,12 +348,10 @@ RUN systemctl enable rpm-ostree-cleanup.timer cs8409-intmike-power-fixup.service
 # quine-app-launchers.{path,service}: the same as the system ones, for apps
 # in the user's own Flatpak installation. quine-gtk4-flag-border.service: the
 # GTK4 window border, at each login (overlay/usr/libexec/quine-linux/
-# gtk4-flag-border). quine-shutdown-screen.service: the screen dims while
-# shutting down, restarting or logging out (README "The shutdown screen").
+# gtk4-flag-border).
 RUN systemctl --global enable disk-cleanup.timer ssh-agent.socket gpg-agent.socket \
       quine-app-launchers.path quine-app-launchers.service \
-      quine-gtk4-flag-border.service quine-shutdown-screen.service && \
-    test -L /etc/systemd/user/plasma-workspace.target.wants/quine-shutdown-screen.service && \
+      quine-gtk4-flag-border.service && \
     systemctl --global disable gpg-agent-ssh.socket && \
     test -L /etc/systemd/user/sockets.target.wants/ssh-agent.socket && \
     test -L /etc/systemd/user/sockets.target.wants/gpg-agent.socket && \

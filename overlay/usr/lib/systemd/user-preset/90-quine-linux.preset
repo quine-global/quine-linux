@@ -13,5 +13,3 @@ enable quine-app-launchers.path
 enable quine-app-launchers.service
 # GTK4 + libadwaita windows get a bright border.
 enable quine-gtk4-flag-border.service
-# The screen dims while shutting down, restarting or logging out.
-enable quine-shutdown-screen.service
