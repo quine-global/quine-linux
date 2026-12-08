@@ -72,36 +72,12 @@ RUN set -eux; \
 # quine-v<version>: KDE's release of the plasma-desktop version the image
 # ships, plus our commits. The final stage puts it in place of the stock
 # one. Like kmod-builder, it's built FROM `updated` so it can't drift from
-# the Plasma it runs on; the -devel packages are pinned to the installed
-# versions (older ones come from Fedora's updates-archive). kickoff/ holds
-# the CMakeLists.txt that builds the applet outside plasma-desktop's tree.
+# the Plasma it runs on. kickoff/build.sh does the build; the fork's CI runs
+# the same script on each of its commits (README, "Kickoff").
 FROM updated AS kickoff-builder
 
-COPY kickoff/CMakeLists.txt /tmp/kickoff/
-
-RUN set -eux; \
-    v() { rpm -q --qf '%{VERSION}-%{RELEASE}' "$1"; }; \
-    devel=(cmake gcc-c++ extra-cmake-modules \
-      "libplasma-devel-$(v libplasma)" \
-      "qt6-qtbase-devel-$(v qt6-qtbase)" \
-      "qt6-qtdeclarative-devel-$(v qt6-qtdeclarative)"); \
-    for f in kcoreaddons kconfig kpackage kwindowsystem kservice ki18n kguiaddons knotifications; do \
-      devel+=("kf6-$f-devel-$(v "kf6-$f")"); \
-    done; \
-    dnf install -y --setopt=install_weak_deps=False "${devel[@]}"; \
-    V="$(rpm -q --qf '%{VERSION}' plasma-desktop)"; \
-    echo "Building Kickoff from quine-global/plasma-desktop, branch quine-v${V}"; \
-    curl -fsSL --retry 3 -o /tmp/plasma-desktop.tar.gz \
-      "https://forge.in.quineglobal.com/quine-global/plasma-desktop/archive/quine-v${V}.tar.gz" \
-      || { echo "No branch quine-v${V} in quine-global/plasma-desktop: the image moved to Plasma ${V}; its rebase workflow makes the branch, or failed to (check its Actions)" >&2; exit 1; }; \
-    mkdir -p /build-src; \
-    tar -xzf /tmp/plasma-desktop.tar.gz -C /build-src --strip-components=2 \
-      plasma-desktop/applets/kickoff; \
-    cp /tmp/kickoff/CMakeLists.txt /build-src/; \
-    cmake -S /build-src -B /build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr; \
-    cmake --build /build -j"$(nproc)"; \
-    DESTDIR=/out cmake --install /build --strip; \
-    ls -l /out/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.kickoff.so
+COPY kickoff/ /tmp/kickoff/
+RUN /tmp/kickoff/build.sh
 
 # --- Builds libtaskmanager (the task manager's models) with our launch
 # feedback (README, "Launch feedback"). taskmanager/build.sh: Fedora's own

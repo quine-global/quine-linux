@@ -347,8 +347,11 @@ Hardware-specific fixup for the iMac19,2 internal mic (see below).
 
 Built from our fork,
 [quine-global/plasma-desktop](https://forge.in.quineglobal.com/quine-global/plasma-desktop),
-branch `quine-v<Plasma version>` (`Containerfile`'s `kickoff-builder`
-stage). Our changes:
+branch `quine-v<Plasma version>`, by `kickoff/build.sh` (`Containerfile`'s
+`kickoff-builder` stage). The fork's CI runs the same script, on our
+published image, for each push and pull request and for each branch its
+rebase workflow makes, so a commit that doesn't build fails there rather
+than here. Our changes:
 
 - An update bar: "A system update is available" / "Restart to finish
   updating", from `quine-update-check.service`. **Update Now** runs
