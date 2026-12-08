@@ -254,15 +254,24 @@ Plasma update script
 (`overlay/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/91-quine-pin-falkon.js`),
 so if they unpin it, it stays unpinned.
 
-### Central Package's Curated page
+### Central Package
 
-Central Package (Bazaar) builds its Curated page from
-`/etc/bazaar/curated.yaml`, which Aurora's common layer ships and Bazaar reads
-from the host (`/run/host/etc/bazaar`). The Containerfile renames its
-"Aurora Recommends" section to "Quine Recommends" and replaces the banner's
-Aurora logo (loaded from getaurora.dev) with ours,
-`overlay/etc/bazaar/quine-logo.png`. The window title still says "Bazaar":
-that's hard-coded in the app (`bz-window.c`), not configurable.
+Central Package is Bazaar, the Flatpak app store, from our fork
+(quine-global/bazaar): its CI builds the Flatpak from `main` (upstream with
+our changes merged in) and quine-global/flatpak-repo publishes it to
+flatpak.quineglobal.com. Ours says "Central Package" in its window title.
+It's preinstalled from there (`overlay/etc/flatpak/preinstall.d/quine-linux.preinstall`,
+by collection ID, over Aurora's entry for Flathub's). A machine that already
+has Flathub's moves to ours the next time the network comes up:
+`/usr/libexec/quine-linux/flatpak-to-quine-repo`, run first by
+`quine-flatpak-preinstall.service`, reinstalls it from the `quine` remote
+(the app's data stays; it only does so once ours is published).
+
+Its Curated page comes from `/etc/bazaar/curated.yaml`, which Aurora's common
+layer ships and Bazaar reads from the host (`/run/host/etc/bazaar`). The
+Containerfile renames its "Aurora Recommends" section to "Quine Recommends"
+and replaces the banner's Aurora logo (loaded from getaurora.dev) with ours,
+`overlay/etc/bazaar/quine-logo.png`.
 
 ### System Update: `quine-update`
 

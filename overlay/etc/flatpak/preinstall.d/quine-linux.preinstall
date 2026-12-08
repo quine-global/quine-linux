@@ -44,6 +44,16 @@ Branch=stable
 IsRuntime=false
 CollectionID=com.quineglobal.Flatpak
 
+# Central Package (Bazaar): our fork's build (its window says "Central
+# Package"), from our own repo like KeyMaker, over Aurora's entry for
+# Flathub's (/usr/share/flatpak/preinstall.d/bazaar.preinstall). Machines
+# that already have Flathub's are moved by
+# /usr/libexec/quine-linux/flatpak-to-quine-repo.
+[Flatpak Preinstall io.github.kolunmi.Bazaar]
+Branch=stable
+IsRuntime=false
+CollectionID=com.quineglobal.Flatpak
+
 # Quple: calls other Quine users by their username, over Jitsi Meet.
 # quine-global/quple's Linux build, from our own repo (like KeyMaker).
 [Flatpak Preinstall com.quineglobal.Quple]

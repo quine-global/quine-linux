@@ -12,4 +12,7 @@ After=network-online.target
 
 [Service]
 Type=oneshot
+# First, apps we build that this machine has from Flathub move to our repo
+# (README "Central Package"); a failure there doesn't stop the preinstall.
+ExecStartPre=-/usr/libexec/quine-linux/flatpak-to-quine-repo
 ExecStart=/usr/bin/flatpak preinstall -y --noninteractive

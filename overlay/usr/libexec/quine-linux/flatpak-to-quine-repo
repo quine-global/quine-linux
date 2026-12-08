@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Moves apps we build ourselves onto our Flatpak repo (remotes.d/quine.flatpakrepo,
+# flatpak.quineglobal.com) on machines that installed them from Flathub, under
+# the same app ID (README "Central Package"). The preinstall entry's
+# CollectionID only picks our repo for a new install; an app already in
+# stays on the remote it came from, and updates from there.
+#
+# Run before every `flatpak preinstall` (quine-flatpak-preinstall.service,
+# whenever the network comes up). Does nothing for an app that's already
+# ours, isn't installed, or that our repo doesn't serve (yet, or offline).
+# --reinstall keeps the app's data (~/.var/app); a running copy keeps
+# running and gets the new one when it next starts.
+set -u
+
+apps=(
+  io.github.kolunmi.Bazaar # Central Package (quine-global/bazaar)
+)
+
+for app in "${apps[@]}"; do
+  origin=$(flatpak info --system --show-origin "$app" 2>/dev/null) || continue
+  [ "$origin" = quine ] && continue
+  if ! flatpak remote-info --system quine "app/$app/$(uname -m)/stable" >/dev/null 2>&1; then
+    echo "$app: not on the quine remote (yet); stays on $origin"
+    continue
+  fi
+  echo "$app: moving from $origin to quine"
+  flatpak install --system --reinstall -y --noninteractive quine "app/$app/$(uname -m)/stable" ||
+    echo "$app: couldn't move it; stays on $origin, tries again next time"
+done
+exit 0
