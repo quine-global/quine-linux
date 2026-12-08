@@ -1,0 +1,111 @@
+KWin: while a button is held, the pointer may move between a window and its
+own popups (KDE bug 477740). Without it, a GTK3 menu opened by pressing on a
+menu bar can't be dragged through and released on an item under Wayland:
+KWin keeps every motion event on the pressed window, where other compositors
+send leave/enter to the popup. The core is kwin!7359 (Xaver Hugl, still open
+upstream); ours adds an opt-out, kcminputrc [PopupPointerFocus] OptOut=<app
+IDs>, read live, for apps that rely on the old behaviour (README "Menus you
+can drag through").
+
+diff --git a/src/input.cpp b/src/input.cpp
+index 76e0829..1c390bb 100644
+--- a/src/input.cpp
++++ b/src/input.cpp
+@@ -2978,6 +2978,7 @@ void InputRedirection::init()
+             this, &InputRedirection::handleInputConfigChanged);
+     const KConfigGroup tabletGroup(kwinApp()->inputConfig(), QStringLiteral("Tablet"));
+     m_syncTabletWithMouse = tabletGroup.readEntry(QStringLiteral("SyncWithMouse"), false);
++    m_popupPointerFocusOptOut = KConfigGroup(kwinApp()->inputConfig(), QStringLiteral("PopupPointerFocus")).readEntry(QStringLiteral("OptOut"), QStringList());
+ #if KWIN_BUILD_GLOBALSHORTCUTS
+     m_shortcuts->init();
+ #endif
+@@ -3229,6 +3230,9 @@ void InputRedirection::handleInputConfigChanged(const KConfigGroup &group)
+     } else if (group.name() == QLatin1String("Tablet")) {
+         const KConfigGroup tabletGroup(kwinApp()->inputConfig(), QStringLiteral("Tablet"));
+         m_syncTabletWithMouse = tabletGroup.readEntry(QStringLiteral("SyncWithMouse"), false);
++    } else if (group.name() == QLatin1String("PopupPointerFocus")) {
++        const KConfigGroup popupGroup(kwinApp()->inputConfig(), QStringLiteral("PopupPointerFocus"));
++        m_popupPointerFocusOptOut = popupGroup.readEntry(QStringLiteral("OptOut"), QStringList());
+     }
+ }
+ 
+@@ -3382,6 +3386,19 @@ bool InputRedirection::syncTabletWithMouse() const
+     return m_syncTabletWithMouse;
+ }
+ 
++bool InputRedirection::popupPointerFocusOptedOut(const Window *window) const
++{
++    if (!window || m_popupPointerFocusOptOut.isEmpty()) {
++        return false;
++    }
++    // A popup belongs to the app of the window it opened from.
++    while (window->isPopupWindow() && window->transientFor()) {
++        window = window->transientFor();
++    }
++    return m_popupPointerFocusOptOut.contains(window->desktopFileName())
++        || m_popupPointerFocusOptOut.contains(window->resourceClass());
++}
++
+ void InputRedirection::setupInputBackends()
+ {
+     std::unique_ptr<InputBackend> inputBackend = kwinApp()->outputBackend()->createInputBackend();
+@@ -3693,6 +3710,18 @@ void InputDeviceHandler::updateDecoration()
+     setDecoration(decoration);
+ }
+ 
++static bool isPopupParentOf(Window *maybePopup, Window *maybeParent)
++{
++    if (!maybePopup || !maybeParent) {
++        return false;
++    }
++    if (!maybePopup->isPopupWindow()) {
++        return false;
++    }
++    Window *const parent = maybePopup->transientFor();
++    return parent == maybeParent || (parent && isPopupParentOf(parent, maybeParent));
++}
++
+ void InputDeviceHandler::update()
+ {
+     if (!m_inited) {
+@@ -3706,7 +3735,14 @@ void InputDeviceHandler::update()
+     // Always set the window at the position of the input device.
+     setHover(window);
+ 
+-    if (focusUpdatesBlocked()) {
++    // Quine: while a button is held (an implicit grab), focus may still move
++    // between a window and its own popups, as other compositors do, so a menu
++    // opened by pressing can be dragged through and released on an item
++    // (KDE bug 477740, from kwin!7359). Apps in kcminputrc's
++    // [PopupPointerFocus] OptOut keep the grab on the pressed window.
++    const bool popupFocusAllowed = (isPopupParentOf(window, m_focus.window) || isPopupParentOf(m_focus.window, window))
++        && !input()->popupPointerFocusOptedOut(window);
++    if (focusUpdatesBlocked() && !popupFocusAllowed) {
+         workspace()->updateFocusMousePosition(position());
+         return;
+     }
+diff --git a/src/input.h b/src/input.h
+index a5dcae2..607dd0c 100644
+--- a/src/input.h
++++ b/src/input.h
+@@ -231,6 +231,12 @@ public:
+     void addInputBackend(std::unique_ptr<InputBackend> &&inputBackend);
+ 
+     bool syncTabletWithMouse() const;
++    /**
++     * Quine: whether pointer focus may move between @p window and its popups
++     * while a button is held (kcminputrc [PopupPointerFocus] OptOut lists the
++     * app IDs that keep the old behaviour).
++     */
++    bool popupPointerFocusOptedOut(const Window *window) const;
+ 
+     /**
+      * Takes the last position (if set) which needs to be synced to the input handler that's currently processing.
+@@ -351,6 +357,7 @@ private:
+     bool m_hasTouch = false;
+     bool m_hasTabletModeSwitch = false;
+     bool m_syncTabletWithMouse = false;
++    QStringList m_popupPointerFocusOptOut;
+     std::optional<QPointF> m_lastPosition;
+ 
+     KWIN_SINGLETON(InputRedirection)

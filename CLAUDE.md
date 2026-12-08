@@ -48,6 +48,11 @@ other apps. This file is what you'd otherwise rediscover the hard way.
   installed version's source RPM and spec, release `.quine`), so requests
   queue instead of failing while a password dialog is open (README
   "Administrator prompts"). A new version that moves the code stops the build.
+- **KWin** is Fedora's, rebuilt with `kwin/popup-pointer-focus.patch`
+  (`kwin/build.sh`, as admin-auth's), so a menu opened by pressing can be
+  dragged through; apps opt out in kcminputrc `[PopupPointerFocus] OptOut`
+  (README "Menus you can drag through"). Drop it once upstream's kwin!7359
+  ships.
 - **Our apps** (layer-wizard, dnf-package-store, swap-watchdog) come from the
   forge's `quine` RPM group, built by each app's own CI; a fix to one reaches
   the image on the next build. KeyMaker and Quple come as Flatpaks from our

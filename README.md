@@ -431,6 +431,35 @@ from Fedora's own source RPM plus one patch):
 If a new version moves the patched code, the build stops and says which patch
 didn't apply.
 
+## Menus you can drag through
+
+Press on a menu bar item, keep the button down, move to an item and let go:
+that picks it, as on Windows and macOS. Under Plasma's Wayland session it
+didn't work in GTK3 apps (Quple's menu bar, GIMP, Inkscape): the menu opened
+but nothing highlighted until you let go. KWin keeps the pointer on the
+window you pressed in for as long as a button is down, where other
+compositors hand it to the menu once it opens (KDE bug
+[477740](https://bugs.kde.org/show_bug.cgi?id=477740)). Ours (`kwin/`,
+`Containerfile`'s `kwin-builder` stage, which rebuilds KWin from Fedora's own
+source RPM plus one patch) lets the pointer move between a window and its own
+menus while the button is down. The change is upstream's
+[kwin!7359](https://invent.kde.org/plasma/kwin/-/merge_requests/7359), not
+merged yet; drop ours once a KWin with it ships.
+
+**Opting an app out.** Qt has its own workaround for KWin's old behaviour,
+and an app that relies on it could misbehave. An app can keep the old
+behaviour, by its Wayland app ID (its desktop file name), in `kcminputrc`:
+
+```ini
+[PopupPointerFocus]
+OptOut=org.example.App,org.example.Other
+```
+
+`/etc/xdg/kcminputrc` for every user (none listed today), or
+`~/.config/kcminputrc` for one, e.g.
+`kwriteconfig6 --file kcminputrc --group PopupPointerFocus --key OptOut org.example.App`.
+KWin reads it as it changes, with no logout.
+
 ## Signed images
 
 Images are signed with GPG, by the **"Quine Global Packages"** key, the same

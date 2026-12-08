@@ -106,6 +106,14 @@ FROM updated AS admin-auth-builder
 COPY admin-auth/ /tmp/admin-auth/
 RUN /tmp/admin-auth/build.sh
 
+# --- Rebuilds KWin so a menu opened by pressing can be dragged through and
+# released on an item (README, "Menus you can drag through"): Fedora's own
+# source RPM of the version the image ships, plus kwin/popup-pointer-focus.patch.
+FROM updated AS kwin-builder
+
+COPY kwin/ /tmp/kwin/
+RUN /tmp/kwin/build.sh
+
 # --- Python packages for our scripts (quine-app-updates), with uv. ---
 # python/pyproject.toml lists them and python/uv.lock pins each version and
 # its sdist's hash (`uv sync --frozen` refuses anything else). They go into
@@ -302,6 +310,13 @@ COPY --from=admin-auth-builder /out/ /tmp/admin-auth-rpms/
 RUN dnf install -y /tmp/admin-auth-rpms/*.rpm && \
     rpm -q polkit-qt6-1 polkit-kde kio-admin | tee /dev/stderr | grep -c '\.quine\.' | grep -qx 3 && \
     rm -rf /tmp/admin-auth-rpms
+
+# KWin with our popup pointer focus patch (kwin-builder, above), the same way:
+# Fedora's version, release <Fedora's>.quine.
+COPY --from=kwin-builder /out/ /tmp/kwin-rpms/
+RUN dnf install -y /tmp/kwin-rpms/*.rpm && \
+    rpm -q kwin kwin-common kwin-libs | tee /dev/stderr | grep -c '\.quine\.' | grep -qx 3 && \
+    rm -rf /tmp/kwin-rpms
 
 # Updates are signed (README "Signed images"): images from the name installed
 # systems update from must carry a GPG signature by the "Quine Global
