@@ -246,6 +246,16 @@ the taskbar, Alt+Tab and the pager while it's minimized, and puts it back
 when it's shown. KWin has to do this because a Wayland app can't ask for it
 itself.
 
+### The shutdown screen
+
+From Shut Down, Restart or Log Out until the session ends, every screen
+dims and shows a spinner while apps close. What apps ask while closing
+("Save changes?") comes up above the dim, and a cancelled logout takes the
+screen away. It's one package,
+[quine-global/quine-shutdown-screen](https://forge.in.quineglobal.com/quine-global/quine-shutdown-screen),
+an RPM from the forge's `quine` group (Containerfile, "Our own apps").
+Its README explains how it works, how to preview it and how to test it.
+
 ### The taskbar's pinned apps
 
 Falkon is pinned after the browser. For new users, the Containerfile adds it
