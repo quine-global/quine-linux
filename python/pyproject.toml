@@ -1,5 +1,5 @@
-# Python packages for the image's own scripts (overlay/usr/bin/quine-app-updates,
-# overlay/usr/bin/quine-update), installed with uv from uv.lock into
+# Python packages for the image's own scripts (overlay/usr/bin/quine-app-updates),
+# installed with uv from uv.lock into
 # /usr/lib/quine-linux/python, a venv on the system's python3 (the
 # Containerfile's python-builder stage). Not a package itself. After changing
 # the dependencies: `uv lock` here, and commit uv.lock; `uv lock --upgrade`
@@ -11,26 +11,7 @@ requires-python = ">=3.13"
 dependencies = [
     # GLib's key file parser, for Flatpak apps' menu entries.
     "pygobject",
-    # Qt for quine-update (System Update), a Kirigami app like the rest of
-    # KDE. Built from source against the image's own Qt (below), so it
-    # adds only the bindings, about the size of PyGObject, not a second Qt.
-    # Its minor version follows the image's Qt (rpm -q qt6-qtbase): a
-    # newer PyQt6 than the Qt it builds against may not build.
-    "pyqt6==6.11.*",
 ]
 
 [tool.uv]
 package = false
-# PyPI's PyQt6 wheels come with their own copy of Qt (PyQt6-Qt6, ~150 MB),
-# which would also look out of place: no Breeze, no Plasma theme, no
-# Kirigami. The sdist builds against the system's Qt instead, with qmake6
-# (qt6-qtbase-devel, in python-builder), and PyQt6's dependency on the
-# bundled Qt is dropped (uv's way to remove a dependency: a marker that is
-# never true).
-no-binary-package = ["pyqt6"]
-override-dependencies = ["pyqt6-qt6; sys_platform == 'never'"]
-
-[tool.uv.config-settings-package]
-# pyqt-builder's options. Only the modules quine-update uses: the build is
-# shorter and the venv smaller.
-pyqt6 = { "--confirm-license" = "", "--qmake" = "/usr/bin/qmake6", "--enable" = ["QtCore", "QtGui", "QtQml", "QtQuick", "QtDBus"] }

@@ -106,24 +106,19 @@ FROM updated AS admin-auth-builder
 COPY admin-auth/ /tmp/admin-auth/
 RUN /tmp/admin-auth/build.sh
 
-# --- Python packages for our scripts (quine-app-updates, quine-update), with uv. ---
+# --- Python packages for our scripts (quine-app-updates), with uv. ---
 # python/pyproject.toml lists them and python/uv.lock pins each version and
 # its sdist's hash (`uv sync --frozen` refuses anything else). They go into
 # a venv on the system's python3 at /usr/lib/quine-linux/python, which the
 # scripts' shebangs name, so they don't depend on which python3-* RPMs the
 # base happens to ship. Built FROM `updated`: compiled against the Python and
 # GLib that ship. PyGObject and pycairo have no Linux wheels on PyPI, hence
-# the compiler and -devel packages, which stay in this stage. PyQt6 (for
-# quine-update) is built from its sdist against the image's own Qt
-# (qmake6, qt6-*-devel pinned to the installed Qt, like kickoff-builder's),
-# not PyPI's wheels with their own copy of Qt (python/pyproject.toml).
+# the compiler and -devel packages, which stay in this stage. (quine-update,
+# System Update, uses Fedora's python3-pyqt6 instead: its RPM, below.)
 FROM updated AS python-builder
 
-RUN set -eux; \
-    v() { rpm -q --qf '%{VERSION}-%{RELEASE}' "$1"; }; \
-    dnf install -y --setopt=install_weak_deps=False uv gcc gcc-c++ make pkgconf-pkg-config \
-      python3-devel gobject-introspection-devel cairo-devel cairo-gobject-devel \
-      "qt6-qtbase-devel-$(v qt6-qtbase)" "qt6-qtdeclarative-devel-$(v qt6-qtdeclarative)"
+RUN dnf install -y --setopt=install_weak_deps=False uv gcc pkgconf-pkg-config \
+      python3-devel gobject-introspection-devel cairo-devel cairo-gobject-devel
 
 COPY python/pyproject.toml python/uv.lock /src/
 
@@ -140,27 +135,17 @@ COPY overlay/ /
 # alsa-tools provides hda-verb, used by cs8409-intmike-power-fixup.service.
 RUN dnf install -y alsa-tools
 
-# kdialog: update-confirm's "Keep this update / Roll back" prompt after an
-# update (overlay/usr/libexec/quine-linux/update-confirm). Usually already in
-# Kinoite; this makes sure.
-RUN dnf install -y kdialog
-
 # cloud-utils-growpart: growpart, which grow-root
 # (quine-grow-root.service) grows the root partition with when the disk
 # image is written to a bigger disk.
 RUN dnf install -y cloud-utils-growpart
 
-# The venv quine-app-updates and quine-update run on (python-builder,
-# above): PyGObject, for GLib's key file parser, which quine-app-updates
-# reads and writes Flatpak apps' menu entries with; PyQt6 on the image's Qt,
-# for quine-update's window (Kirigami). The checks make sure both come from
-# the venv, and PyQt6 loads the system's Qt, not a bundled one.
+# The venv quine-app-updates runs on (python-builder, above): PyGObject, for
+# GLib's key file parser, which quine-app-updates reads and writes Flatpak
+# apps' menu entries with. The check makes sure it comes from the venv.
 COPY --from=python-builder /usr/lib/quine-linux/python/ /usr/lib/quine-linux/python/
 RUN /usr/lib/quine-linux/python/bin/python3 -c \
-      'import gi; from gi.repository import GLib; assert gi.__file__.startswith("/usr/lib/quine-linux/python/"), gi.__file__; print("PyGObject", gi.__version__, "from", gi.__file__)' && \
-    /usr/lib/quine-linux/python/bin/python3 -c \
-      'from PyQt6 import QtCore, QtQml, QtQuick, QtDBus; assert QtCore.__file__.startswith("/usr/lib/quine-linux/python/"), QtCore.__file__; print("PyQt6", QtCore.PYQT_VERSION_STR, "on Qt", QtCore.QT_VERSION_STR)' && \
-    ldd /usr/lib/quine-linux/python/lib/python3*/site-packages/PyQt6/QtCore.abi3.so | grep -q '/usr/lib64/libQt6Core'
+      'import gi; from gi.repository import GLib; assert gi.__file__.startswith("/usr/lib/quine-linux/python/"), gi.__file__; print("PyGObject", gi.__version__, "from", gi.__file__)'
 
 # calligra-words, tailscale, teamviewer: NOT baked in here -- layer-wizard
 # (already installed below) ships them as built-in recipes instead, so
@@ -189,7 +174,7 @@ RUN set -eux; \
     grep -q '^# Welcome to Quine Linux' "$d/template.md"
 
 # System Update is ours (quine-update, a window that shows the update as it
-# runs: overlay/usr/bin/quine-update), the one way to update; Aurora's, which
+# runs: the quine-update RPM, below), the one way to update; Aurora's, which
 # runs `ujust update` in a terminal, is hidden so search doesn't offer both.
 RUN set -eux; \
     f=/usr/share/applications/dev.getaurora.system-update.desktop; \
@@ -281,15 +266,23 @@ RUN set -eux; \
 
 # Our own apps, from the forge's `quine` RPM group: each repo's rpm.yml
 # builds and uploads them (quine-global/layer-wizard, dnf-package-store,
-# swap-watchdog). The repo is only used here, not left configured: the apps
-# update with the image. kdotool, which swap-watchdog drives, is Fedora's.
+# swap-watchdog, quine-update). The repo is only used here, not left
+# configured: the apps update with the image. kdotool, which swap-watchdog
+# drives, is Fedora's; so is python3-pyqt6, quine-update's Qt bindings.
+# quine-update is System Update and everything around it (README "System
+# Update"); its preset enables quine-update-check.timer, the status
+# Kickoff's update bar shows. The checks: that, and that PyQt6 is Fedora's,
+# on the image's Qt.
 # Forgejo signs the repository metadata, not the packages, so dnf checks the
 # metadata (repo_gpgcheck), which pins each package's checksum.
 RUN dnf install -y \
       --repofrompath=quine,https://forge.in.quineglobal.com/api/packages/quine-global/rpm/quine \
       --setopt=quine.gpgcheck=0 --setopt=quine.repo_gpgcheck=1 \
       --setopt=quine.gpgkey=https://forge.in.quineglobal.com/api/packages/quine-global/rpm/repository.key \
-      layer-wizard dnf-package-store swap-watchdog
+      layer-wizard dnf-package-store swap-watchdog quine-update && \
+    systemctl is-enabled quine-update-check.timer && \
+    /usr/bin/python3 -c 'from PyQt6 import QtCore, QtQml, QtQuick, QtDBus; print("PyQt6", QtCore.PYQT_VERSION_STR, "on Qt", QtCore.QT_VERSION_STR)' && \
+    rpm -qf "$(/usr/bin/python3 -c 'import PyQt6.QtCore as m; print(m.__file__)')" | grep -q '^python3-pyqt6'
 
 # Kickoff with our update bar (kickoff-builder, above), over plasma-desktop's.
 COPY --from=kickoff-builder /out/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.kickoff.so \
@@ -327,7 +320,6 @@ RUN /usr/libexec/quine-linux/build-menu && \
     grep -q quine-menu- /etc/xdg/menus/plasma-applications.menu
 
 # System-level units are enabled explicitly.
-# quine-update-check.timer: the status Kickoff's update bar shows.
 # quine-data-disk-relabel.service: once, after an install with a data disk.
 # quine-app-launchers.{path,service}: Flatpak apps' menu entries open through
 # quine-app-updates, which updates an app as it opens (README "App updates on
@@ -340,7 +332,7 @@ RUN /usr/libexec/quine-linux/build-menu && \
 # quine-plasma-setup-handoff.path: ends first-boot setup's session if its
 # own logout stalls (overlay/usr/libexec/quine-linux/plasma-setup-handoff).
 RUN systemctl enable rpm-ostree-cleanup.timer cs8409-intmike-power-fixup.service \
-      quine-update-check.timer quine-data-disk-relabel.service \
+      quine-data-disk-relabel.service \
       quine-app-launchers.path quine-app-launchers.service quine-grow-root.service \
       quine-pm-trace.service quine-plasma-setup-handoff.path
 

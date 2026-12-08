@@ -275,78 +275,14 @@ and replaces the banner's Aurora logo (loaded from getaurora.dev) with ours,
 
 ### System Update: `quine-update`
 
-The one way to update. The start menu's **System Update** and Kickoff's
-update bar (**Update Now**) both open `quine-update`
-(`overlay/usr/bin/quine-update`, its window in
-`overlay/usr/share/quine-linux/quine-update/Main.qml`): a Kirigami app, in
-Python on the image's venv (`python/`), with PyQt6 built against the
-image's own Qt, so it looks like the rest of KDE and adds only the bindings
-to the image. It shows this computer's version and what `update-check` last
-found, and the one thing to do about it:
-
-- **Update Now**: starts `uupd.service` (system and apps), with the checks
-  below, and shows its log as it goes, then whether it finished, failed or
-  was skipped. Closing the window doesn't stop the update; opening it again
-  picks it back up. The bar runs `quine-update --update-now` (also the
-  desktop entry's action), which opens the window and starts it.
-- **Restart**, when a version is downloaded: Plasma's restart, so apps can
-  save.
-- **Check for Updates**: runs `quine-update-check.service`.
-- **Roll Back…**, when there's a previous version: `update-rollback`.
-- **Details** (in the menu): `rpm-ostree status`.
-
-Root steps ask through polkit. Aurora's own System Update (`ujust update`)
-is hidden (`Containerfile`). Over SSH, `quine-update` prints the same steps
-to run by hand.
-
-**No nightly update.** Aurora's `uupd.timer` (every night at 04:00) is
-skipped at boot unless `/etc/quine-linux/nightly-updates` exists
-(`uupd.timer.d/50-quine-on-request.conf`): the system, and the Flatpak,
-Homebrew and distrobox updates uupd does with it, change only when someone
-runs System Update. The update bar (`quine-update-check.timer`, every 4
-hours) is the reminder. Apps that update on launch still do (README "App
-updates on launch"). To have the nightly update back on one machine:
-
-    sudo mkdir -p /etc/quine-linux && sudo touch /etc/quine-linux/nightly-updates
-    sudo systemctl start uupd.timer
-
-### Graceful updates: `update-confirm`, `update-rollback`, `update-skip-rejected`, `update-failed`
-
-The system update (`uupd`, started by System Update) stages a new system
-version in the background. These scripts, all in `overlay/usr/libexec/quine-linux/`, handle
-the two ways that can go wrong.
-
-**A new version that doesn't work:**
-- On the first login into a new version, `update-confirm` asks "Quine Linux
-  was updated from X to Y. Is everything working?" It's started by
-  `etc/xdg/autostart/quine-update-confirm.desktop` and shown with `kdialog`.
-  This is the same check layer-wizard does after layering a package.
-- **Keep this update** records the version in
-  `~/.local/state/quine-linux/confirmed-deployment`.
-- **Ask me later** asks again at the next login.
-- **Roll back** asks for confirmation, then runs `update-rollback` through
-  `pkexec`, which asks for an admin password. That runs
-  `bootc rollback --apply` and restarts into the previous version. If the
-  system image itself changed, it also records the image in
-  `/var/lib/quine-linux/rejected-images`.
-- A new install or new user isn't asked: their first login just records
-  the current version.
-- While layer-wizard has its own confirmation pending, `update-confirm`
-  stays quiet, so there's never a double prompt.
-
-**Not reinstalling a rejected image:** `update-skip-rejected` is an
-`ExecCondition` of `uupd.service` (`uupd.service.d/60-quine-graceful.conf`).
-It skips the run while the newest image is one someone rolled back
-from. Updates resume by themselves once a newer image is published. Flatpak
-updates are skipped on that run too, because uupd does both in one run. `update-check` doesn't offer a rejected image in the update bar either
-(`rejected: true`).
-
-**Failed updates:** after uupd's own retries, `quine-update-failed.service`
-(the unit's `OnFailure`) runs `update-failed`. It saves uupd's last errors,
-and whether the disk was full, to
-`/var/lib/quine-linux/last-update-failure.json`. `update-check` publishes
-that as `lastFailure` in `update-status.json`, for the update bar. uupd
-itself already notifies the user. A successful run deletes the file.
+System Update (the one way to update), the status Kickoff's update bar
+shows (`update-check`, `quine-update-check.timer`), the post-update "Is
+everything working?" prompt and rollback, and the uupd drop-ins (no nightly
+update; skip rolled-back images; record failures) are all one package,
+[quine-global/quine-update](https://forge.in.quineglobal.com/quine-global/quine-update),
+an RPM from the forge's `quine` group (Containerfile, "Our own apps"). Its
+README explains each piece. The only part elsewhere is the update bar
+itself, in our Kickoff ("Kickoff (the start menu)", below).
 
 ### overlay/etc/systemd/system/cs8409-intmike-power-fixup.service
 

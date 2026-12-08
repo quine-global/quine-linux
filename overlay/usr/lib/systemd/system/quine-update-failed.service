@@ -1,6 +1,0 @@
-[Unit]
-Description=Record why the system update (uupd) failed
-
-[Service]
-Type=oneshot
-ExecStart=/usr/libexec/quine-linux/update-failed
