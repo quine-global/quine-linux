@@ -1,6 +1,12 @@
 # Proposal: Kickoff's "Update Now" opens quine-update, not `ujust update`; no nightly update
 
-Status: **proposed, not implemented**. Written 2026-12-07.
+Status: **implemented** 2026-12-07, with one change: quine-update is now a
+window (Kirigami, Python on PyQt6 against the image's Qt), not a terminal
+menu, and the bar runs `quine-update --update-now`, which opens it and
+starts the update (the "second step" below), via
+`kstart --desktopfile com.quineglobal.SystemUpdate`. Its desktop file is
+`com.quineglobal.SystemUpdate.desktop` (was `quine-update.desktop`).
+Written 2026-12-07.
 
 Two changes: the update bar's button goes through quine-update (below), and
 the system updates only when someone asks it to, not every night

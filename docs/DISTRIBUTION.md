@@ -25,7 +25,7 @@ outside download comes from one of these.
 
 | What | Installed from | Updates |
 |---|---|---|
-| Quine Linux itself | registry (bootc) | Nightly, by Aurora's `uupd` (README "Graceful updates"). To be replaced: app updates already don't depend on it |
+| Quine Linux itself | registry (bootc) | When someone runs System Update (`quine-update`, or the update bar's Update Now), through Aurora's `uupd`; no nightly update (README "System Update") |
 | Flatpak apps (ours and Flathub's) | `flatpak.quineglobal.com`, Flathub | **When opened**: `quine-app-updates` checks the app's repo and installs a newer version before it starts (README "App updates on launch") |
 | Our RPM apps (layer-wizard, dnf-package-store, swap-watchdog) | the forge's `quine` RPM group, built into the image | With the image |
 | Hyper, macOS | Homebrew cask `quine-hyper` or the dmg | Sparkle, from the tap's `hyper-*.xml` appcasts; downloads in the background and installs when Hyper quits |
@@ -69,7 +69,7 @@ An app opts out of updating on launch with
 
 - Hyper isn't in the Flatpak repo yet (its only Flatpak was a standalone
   `.flatpak` file on one release, which nothing updates).
-- Quine Linux still updates itself nightly through `uupd`; the plan is to
-  move off it.
+- Quine Linux's own update still goes through `uupd` (now only when the
+  user starts it); the plan is to move off it.
 - The Mac apps check for updates once a day (Sparkle's schedule), not when
   they're opened.

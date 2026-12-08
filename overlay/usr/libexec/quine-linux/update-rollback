@@ -2,7 +2,7 @@
 # Restarts into the previous deployment (bootc rollback --apply), for
 # update-confirm's Roll back, run as root through pkexec. If the system image
 # itself changed (not just layered packages), records the image rolled back
-# from in /var/lib/quine-linux/rejected-images, so the nightly update
+# from in /var/lib/quine-linux/rejected-images, so the system update
 # doesn't install it again (update-skip-rejected).
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "update-rollback: run it as root (pkexec)" >&2; exit 1; }
