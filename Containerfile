@@ -112,6 +112,15 @@ FROM updated AS taskmanager-builder
 COPY taskmanager/ /tmp/taskmanager/
 RUN /tmp/taskmanager/build.sh
 
+# --- Builds our taskbar controls, which stand in for Plasma's edit mode
+# (README, "The taskbar"): System Settings' Taskbar page and the taskbar's
+# right-click menu that opens it (taskbar/build.sh), -devel pinned like
+# taskmanager-builder's.
+FROM updated AS taskbar-builder
+
+COPY taskbar/ /tmp/taskbar/
+RUN /tmp/taskbar/build.sh
+
 # --- Rebuilds what's behind administrator password prompts (README,
 # "Administrator prompts"): polkit-qt6-1, polkit-kde (the password dialog)
 # and kio-admin (Dolphin's "Act as Administrator"), each from Fedora's own
@@ -212,6 +221,25 @@ RUN set -eux; \
       grep -q '"applications:org.kde.falkon.desktop",' "$f"; \
     done
 
+# No edit mode (README, "The taskbar"): the shell is locked, panels don't
+# float, and our Taskbar page in System Settings (taskbar-builder, above)
+# moves the taskbar and changes its widgets instead
+# (overlay/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/92-quine-taskbar-locked.js).
+# - Plasma's unlock_widgets.js, a one-time Plasma 5 to 6 migration, would
+#   unlock it again: update scripts run in directory order, so it can run
+#   after ours.
+# - Right-clicking a panel shows our menu (org.quine.taskbarmenu: Taskbar
+#   Settings…) instead of Plasma's (Enter Edit Mode, Add Widgets): the
+#   shell's defaults, for users whose config doesn't name one; the update
+#   script sets it for those whose config does.
+RUN set -eux; \
+    shell=/usr/share/plasma/shells/org.kde.plasma.desktop/contents; \
+    grep -q 'locked = false' "$shell/updates/unlock_widgets.js"; \
+    rm "$shell/updates/unlock_widgets.js"; \
+    sed -i '/^\[Panel\]\[ContainmentActions\]$/,/^\[/ s/^RightButton;NoModifier=.*/RightButton;NoModifier=org.quine.taskbarmenu/' "$shell/defaults"; \
+    sed -n '/^\[Panel\]\[ContainmentActions\]$/,/^\[/p' "$shell/defaults" | grep -qx 'RightButton;NoModifier=org.quine.taskbarmenu'; \
+    sed -n '/^\[Desktop\]\[ContainmentActions\]$/,/^\[/p' "$shell/defaults" | grep -qx 'RightButton;NoModifier=org.kde.contextmenu'
+
 # Our name, over Aurora's, in os-release: what the installer (its title and
 # "Let's install ... now"), Plasma's About page and fastfetch show, and new
 # installs' default hostname. Aurora's build (18-image-info.sh) wrote these;
@@ -269,6 +297,9 @@ COPY --from=kickoff-builder /out/usr/lib64/qt6/plugins/plasma/applets/org.kde.pl
 # libtaskmanager with our launch feedback (taskmanager-builder, above), over
 # plasma-workspace-libs': the same file name, which libtaskmanager.so.6 links to.
 COPY --from=taskmanager-builder /out/usr/lib64/ /usr/lib64/
+
+# The Taskbar page and the taskbar's right-click menu (taskbar-builder, above).
+COPY --from=taskbar-builder /out/usr/ /usr/
 
 # polkit-qt6-1, polkit-kde and kio-admin with our patches (admin-auth-builder,
 # above): the same versions as Fedora's, release <Fedora's>.quine, so they

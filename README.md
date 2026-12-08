@@ -394,6 +394,35 @@ The 3 minutes is `StillStartingTimeout` in `~/.config/klaunchrc`,
 `[TaskbarButtonSettings]`, in seconds. Wayland only (X11 is unchanged).
 The busy cursor still stops after its own timeout, as KWin draws it.
 
+## The taskbar
+
+Plasma's edit mode (a zoomed-out desktop, panel settings with a dozen
+options, Add Panel a click away and no Delete on a panel's right-click) is
+gone. Instead:
+
+- **The shell is locked** (Plasma's own lock, set by
+  `overlay/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/92-quine-taskbar-locked.js`):
+  Plasma then refuses edit mode and hides Add Widgets, Add Panel and Remove.
+  Pinning apps to the taskbar still works. Plasma's `unlock_widgets.js`, which
+  would unlock it, is removed (`Containerfile`).
+- **Panels don't float**: always flush at the screen edge (same script).
+- **Right-click the taskbar → Taskbar Settings…** opens System Settings'
+  **Taskbar** page (Appearance): position (bottom, top, left, right) and the
+  widgets on it (add from a short list, remove, move earlier or later), plus
+  removing any extra panel. The page changes the shell through plasmashell's
+  scripting interface on D-Bus (`evaluateScript`), unlocking it for the
+  length of one change. `taskbar/` (built by the `Containerfile`'s
+  `taskbar-builder` stage): `kcm/` is the page, `menu/` the right-click
+  menu (`org.quine.taskbarmenu`, a containment actions plugin, which
+  replaces Plasma's standard panel menu).
+- **The desktop's right-click menu** loses its greyed-out Enter Edit Mode.
+
+Not the kiosk lock (`plasma/plasmashell/unlockedDesktop` in kdeglobals'
+action restrictions): under it plasmashell refuses all D-Bus scripts, the
+Taskbar page's included. The menu changes take effect from the next login
+after the update. The page offers the widgets in `taskbar/kcm/taskbarkcm.cpp`
+(`offers()`), with our names for them.
+
 ## Administrator prompts
 
 Stock Plasma's password dialog (polkit's KDE agent) handles one request at a

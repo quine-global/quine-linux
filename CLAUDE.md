@@ -39,6 +39,10 @@ other apps. This file is what you'd otherwise rediscover the hard way.
   follows the app's systemd unit (README "Launch feedback"). `taskmanager/
   build.sh` takes Fedora's source RPM of the installed version; if a new
   Plasma moves the code, the patch stops applying and the build says so.
+- **No edit mode:** the shell is locked; System Settings' Taskbar page
+  (`taskbar/`, reached by right-clicking the taskbar) moves the taskbar and
+  changes its widgets through plasmashell's D-Bus scripting (README "The
+  taskbar"). Never the kiosk lock: it blocks those scripts too.
 - **Administrator prompts** (polkit-qt6-1, polkit-kde, kio-admin) are Fedora's
   packages rebuilt with `admin-auth/*.patch` (`admin-auth/build.sh`: the
   installed version's source RPM and spec, release `.quine`), so requests

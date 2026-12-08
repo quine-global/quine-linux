@@ -1,0 +1,11 @@
+{
+    "KPlugin": {
+        "Description": "Where the taskbar sits and what it holds",
+        "FormFactors": ["desktop"],
+        "Icon": "preferences-desktop",
+        "Name": "Taskbar"
+    },
+    "X-KDE-Keywords": "taskbar,panel,widgets,start menu,clock,system tray",
+    "X-KDE-System-Settings-Parent-Category": "appearance",
+    "X-KDE-Weight": 20
+}

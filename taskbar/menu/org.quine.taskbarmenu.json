@@ -1,0 +1,8 @@
+{
+    "KPlugin": {
+        "Description": "Opens the Taskbar settings page",
+        "Icon": "configure",
+        "Name": "Taskbar Menu"
+    },
+    "X-Plasma-HasConfigurationInterface": false
+}
