@@ -10,7 +10,7 @@
 #   new:   the staged or available image's version and build time
 #   error: why the registry check failed, if it did (state then falls back
 #          to what bootc already knew)
-#   lastFailure: why the last nightly update (uupd) failed, until one
+#   lastFailure: why the last system update (uupd) failed, until one
 #          succeeds (update-failed: {at, diskFull, errors}), else null
 #   rejected: the registry's newest image is one a user rolled back from
 #          (update-rollback); it isn't offered, so state stays "current"

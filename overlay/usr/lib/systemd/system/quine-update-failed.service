@@ -1,5 +1,5 @@
 [Unit]
-Description=Record why the nightly update (uupd) failed
+Description=Record why the system update (uupd) failed
 
 [Service]
 Type=oneshot

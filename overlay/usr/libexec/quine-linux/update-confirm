@@ -2,7 +2,7 @@
 # After an update, on the first login into the new system version: "Quine
 # Linux was updated from X to Y. Is everything working?" — Keep this update,
 # Roll back, or Ask me later. The same check layer-wizard does after layering
-# a package, for the nightly update (uupd) and anything else that changes
+# a package, for the system update (uupd) and anything else that changes
 # the deployment. Runs at login, as the user (/etc/xdg/autostart/
 # quine-update-confirm.desktop).
 #

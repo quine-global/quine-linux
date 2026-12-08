@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 # ExecCondition of uupd.service (uupd.service.d/60-quine-graceful.conf): skips
-# the nightly update while the newest image is one a user rolled back from
+# the system update while the newest image is one a user rolled back from
 # (update-rollback, /var/lib/quine-linux/rejected-images). Exit 1 skips the
 # run without failing it. It resumes on its own once a newer image is out.
 # That night's Flatpak updates are skipped too: uupd does both in one run.
