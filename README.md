@@ -384,6 +384,15 @@ We rebuild Fedora's package (`xdg-desktop-portal/build.sh`, release
   GLib passes it on, so an app's "couldn't trash" message includes the
   reason.
 
+## The Accessibility page
+
+System Settings' Accessibility page (`kcm_access`) is built from the same
+fork and branch as Kickoff, by `access/build.sh` (`Containerfile`'s
+`access-builder` stage), and replaces the stock plugin. Our change: on
+Zoom/Magnifier, the zoom factor (and pixel grid zoom) take a decimal point;
+upstream checks their text as an integer, so typing "." does nothing. Like
+Kickoff, the build stops if the fork has no `quine-v<Plasma version>` branch.
+
 ## Launch feedback
 
 Plasma shows a starting app as a spinning icon in the task manager, and stock
