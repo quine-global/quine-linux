@@ -79,6 +79,15 @@ FROM updated AS kickoff-builder
 COPY kickoff/ /tmp/kickoff/
 RUN /tmp/kickoff/build.sh
 
+# --- Builds System Settings' Accessibility page (kcm_access) from the same
+# fork and branch as Kickoff, so the Zoom/Magnifier zoom factor takes a
+# decimal point (README, "The Accessibility page"). access/build.sh, -devel
+# pinned like kickoff-builder's. The final stage puts it over the stock one.
+FROM updated AS access-builder
+
+COPY access/ /tmp/access/
+RUN /tmp/access/build.sh
+
 # --- Builds libtaskmanager (the task manager's models) with our launch
 # feedback (README, "Launch feedback"). taskmanager/build.sh: Fedora's own
 # source of the plasma-workspace the image ships, plus
@@ -298,6 +307,11 @@ RUN dnf install -y \
 # Kickoff with our update bar (kickoff-builder, above), over plasma-desktop's.
 COPY --from=kickoff-builder /out/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.kickoff.so \
      /usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.kickoff.so
+
+# The Accessibility page from our fork (access-builder, above), over
+# plasma-desktop's. Only the plugin: its QML is compiled into it.
+COPY --from=access-builder /out/usr/lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_access.so \
+     /usr/lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_access.so
 
 # libtaskmanager with our launch feedback (taskmanager-builder, above), over
 # plasma-workspace-libs': the same file name, which libtaskmanager.so.6 links to.
