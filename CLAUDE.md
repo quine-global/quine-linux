@@ -125,6 +125,11 @@ other apps. This file is what you'd otherwise rediscover the hard way.
 
 ## Pushing
 
-Commit, then push to the forge first (`forge` remote), then GitHub (`github`
-remote): GitHub is a mirror, and a push that loses the race to it fails with
-"cannot lock ref"; check both show the same SHA.
+**Always commit and push a requested change** once it's done and checked,
+here and in our other repos (quine-update and the rest): don't stop to ask.
+Still `[skip ci]` what can't change the image.
+
+Commit, then push to the forge first (`origin`), then GitHub (`gh`): GitHub
+is a mirror, and a push that loses the race to it fails with "cannot lock
+ref"; check both show the same SHA. A repo with no `gh` remote is
+forge-only.
