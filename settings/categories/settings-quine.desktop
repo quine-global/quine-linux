@@ -1,0 +1,10 @@
+# System Settings' "Quine Linux" category: our own pages (settings/,
+# README "Quine Linux settings"). Each page's JSON names it as its
+# X-KDE-System-Settings-Parent-Category.
+[Desktop Entry]
+Type=Service
+X-KDE-System-Settings-Category=quine
+X-KDE-System-Settings-Parent-Category=
+X-KDE-Weight=5
+Icon=distributor-logo
+Name=Quine Linux

@@ -1,0 +1,11 @@
+{
+    "KPlugin": {
+        "Description": "Whether apps update when they're opened",
+        "FormFactors": ["desktop"],
+        "Icon": "system-software-update",
+        "Name": "App Updates"
+    },
+    "X-KDE-Keywords": "update,updates,flatpak,apps,launch,open,updating",
+    "X-KDE-System-Settings-Parent-Category": "quine",
+    "X-KDE-Weight": 10
+}
