@@ -88,6 +88,15 @@ FROM updated AS access-builder
 COPY access/ /tmp/access/
 RUN /tmp/access/build.sh
 
+# --- Builds System Settings from our fork, quine-global/systemsettings,
+# branch quine-v<version>, so its sidebar keeps two columns however narrow
+# the window (README, "System Settings' sidebar"). systemsettings/build.sh,
+# -devel pinned like kickoff-builder's. The final stage takes the binary.
+FROM updated AS systemsettings-builder
+
+COPY systemsettings/ /tmp/systemsettings/
+RUN /tmp/systemsettings/build.sh
+
 # --- Builds libtaskmanager (the task manager's models) with our launch
 # feedback (README, "Launch feedback"). taskmanager/build.sh: Fedora's own
 # source of the plasma-workspace the image ships, plus
@@ -329,6 +338,10 @@ COPY --from=kickoff-builder /out/usr/lib64/qt6/plugins/plasma/applets/org.kde.pl
 # plasma-desktop's. Only the plugin: its QML is compiled into it.
 COPY --from=access-builder /out/usr/lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_access.so \
      /usr/lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_access.so
+
+# System Settings from our fork (systemsettings-builder, above), over
+# plasma-systemsettings'. Only the binary: its QML is compiled into it.
+COPY --from=systemsettings-builder /out/usr/bin/systemsettings /usr/bin/systemsettings
 
 # libtaskmanager with our launch feedback (taskmanager-builder, above), over
 # plasma-workspace-libs': the same file name, which libtaskmanager.so.6 links to.

@@ -32,6 +32,10 @@ other apps. This file is what you'd otherwise rediscover the hard way.
   for each new Plasma. If it hasn't, the build stops and says so. So is
   System Settings' Accessibility page (`access/build.sh`, kcm_access), from
   the same branch.
+- **System Settings** (`/usr/bin/systemsettings`) is rebuilt from our
+  systemsettings fork, branch `quine-v<version>`, so the sidebar keeps two
+  columns (README "System Settings' sidebar"). No rebase workflow there yet:
+  a new Plasma stops the build until that branch is made by hand.
 - **The start menu's contents** are `menu/`, a directory tree: folders are
   menu folders, files are apps (named as the file, holding the desktop file
   ID). It replaces Plasma's menu entirely (README "The menu tree"); to move,

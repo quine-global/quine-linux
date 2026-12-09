@@ -393,6 +393,24 @@ Zoom/Magnifier, the zoom factor (and pixel grid zoom) take a decimal point;
 upstream checks their text as an integer, so typing "." does nothing. Like
 Kickoff, the build stops if the fork has no `quine-v<Plasma version>` branch.
 
+## System Settings' sidebar
+
+System Settings is built from our fork,
+[quine-global/systemsettings](https://forge.in.quineglobal.com/quine-global/systemsettings),
+branch `quine-v<version>` (KDE's release tag plus our commits), by
+`systemsettings/build.sh` (`Containerfile`'s `systemsettings-builder`
+stage); the image takes only `/usr/bin/systemsettings`, which has the QML
+compiled in. Our change: while a category with subcategories is open
+(Appearance, Input & Output, ...), the sidebar always shows both columns,
+however narrow the window; upstream folds them into one, with a back
+button, below 70 grid units, which includes the window's minimum size.
+Categories without subcategories (Quick Settings, Printers) have one
+column, as before.
+
+Unlike plasma-desktop's, this fork has no rebase workflow yet: when the
+image moves to a new Plasma, the build stops until someone makes
+`quine-v<new>` (KDE's tag `v<new>` plus our commits).
+
 ## Launch feedback
 
 Plasma shows a starting app as a spinning icon in the task manager, and stock
