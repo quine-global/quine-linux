@@ -1,0 +1,72 @@
+#!/usr/bin/python3 -I
+"""Writes the system's app-update settings, /etc/quine-linux/app-updates.conf
+(README "App updates on launch"), from JSON on stdin:
+
+  {"OnLaunch": true, "Apps": {"org.mozilla.firefox": false}}
+
+OnLaunch: whether apps update when they're opened. Apps: exceptions, an app
+ID and whether that app does. Run as root, through pkexec: System Settings'
+App Updates page (settings/appupdates) and `quine-app-updates on|off`. Policy:
+/usr/share/polkit-1/actions/com.quineglobal.app-updates.policy. Anything that
+isn't exactly that shape is refused, and the file is replaced whole, or not
+at all.
+"""
+
+import json
+import os
+import re
+import sys
+import tempfile
+
+CONFIG = "/etc/quine-linux/app-updates.conf"
+# Flatpak's rule for app IDs: at least three dot-separated parts of
+# [A-Za-z0-9_-], not starting with a digit.
+APP_ID = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*(\.[A-Za-z_][A-Za-z0-9_-]*){2,}$")
+
+
+def fail(message):
+    print(f"app-updates-set: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+def main():
+    if os.geteuid() != 0:
+        fail("run as root (pkexec)")
+    try:
+        settings = json.loads(sys.stdin.read(1 << 20))
+    except ValueError as err:
+        fail(f"not JSON: {err}")
+    if not isinstance(settings, dict) or set(settings) - {"OnLaunch", "Apps"}:
+        fail('expected {"OnLaunch": bool, "Apps": {app ID: bool}}')
+    on_launch = settings.get("OnLaunch", True)
+    apps = settings.get("Apps", {})
+    if not isinstance(on_launch, bool) or not isinstance(apps, dict):
+        fail("OnLaunch must be true or false, Apps an object")
+    for app_id, on in apps.items():
+        if not APP_ID.match(app_id) or not isinstance(on, bool):
+            fail(f"bad exception: {app_id!r}: {on!r}")
+
+    lines = [
+        "# Apps updating when they're opened (quine-app-updates). Written by",
+        "# System Settings' App Updates page; see /usr/libexec/quine-linux/app-updates-set.",
+        "[Updates]",
+        f"OnLaunch = {'true' if on_launch else 'false'}",
+        "",
+        "[Apps]",
+        *(f"{app_id} = {'true' if on else 'false'}" for app_id, on in sorted(apps.items())),
+        "",
+    ]
+    os.makedirs(os.path.dirname(CONFIG), mode=0o755, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(CONFIG), prefix=".app-updates.")
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write("\n".join(lines))
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, CONFIG)
+    except BaseException:
+        os.unlink(tmp)
+        raise
+
+
+if __name__ == "__main__":
+    main()

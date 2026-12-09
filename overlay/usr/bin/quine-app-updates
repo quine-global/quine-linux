@@ -13,9 +13,10 @@
   quine-app-updates on [APP_ID]    undo `off`
   quine-app-updates status
 
-Opting out: users with `off` (~/.config/quine-linux/app-updates.conf; an
-admin can set the same in /etc/quine-linux/app-updates.conf), app developers
-with `flatpak build-finish --metadata=X-Quine=UpdateOnLaunch=false`.
+The setting is the system's, for every user: /etc/quine-linux/app-updates.conf,
+which System Settings' App Updates page (Quine Linux) changes, and `on`/`off`
+too, asking for an admin's password (pkexec app-updates-set). App developers
+can opt out with `flatpak build-finish --metadata=X-Quine=UpdateOnLaunch=false`.
 
 Independent of the system's own updates: nothing here runs on a schedule.
 """
@@ -31,7 +32,7 @@ from pathlib import Path
 
 CHECK_TIMEOUT = 4  # seconds to find out whether there's an update
 SYSTEM_CONFIG = Path("/etc/quine-linux/app-updates.conf")
-USER_CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "quine-linux/app-updates.conf"
+SETTER = "/usr/libexec/quine-linux/app-updates-set"  # writes it, as root
 
 # Flatpak's exported menu entries, and where ours go (an XDG data dir that
 # 61-quine-app-launchers and profile.d put ahead of Flatpak's, so ours win).
@@ -65,9 +66,11 @@ def run(*args, timeout=None):
 
 
 def read_config():
+    """The system's settings. Users' own files (~/.config/quine-linux/
+    app-updates.conf, before 2026-12-08) don't apply any more."""
     config = configparser.ConfigParser(delimiters=("=",))
     config.optionxform = str  # app ids are case-sensitive
-    config.read([SYSTEM_CONFIG, USER_CONFIG])
+    config.read(SYSTEM_CONFIG)
     return config
 
 
@@ -78,16 +81,23 @@ def enabled_for(app_id, config):
 
 
 def set_option(app_id, on):
-    config = configparser.ConfigParser(delimiters=("=",))
-    config.optionxform = str
-    config.read(USER_CONFIG)
-    section, key = ("Apps", app_id) if app_id else ("Updates", "OnLaunch")
-    if not config.has_section(section):
-        config.add_section(section)
-    config.set(section, key, "true" if on else "false")
-    USER_CONFIG.parent.mkdir(parents=True, exist_ok=True)
-    with open(USER_CONFIG, "w") as f:
-        config.write(f)
+    """Changes the system's setting (one app's exception, or for all),
+    through app-updates-set: directly as root, else with pkexec."""
+    import json
+
+    config = read_config()
+    settings = {
+        "OnLaunch": config.getboolean("Updates", "OnLaunch", fallback=True),
+        "Apps": {a: config.getboolean("Apps", a) for a in config.options("Apps")} if config.has_section("Apps") else {},
+    }
+    if app_id:
+        settings["Apps"][app_id] = on
+    else:
+        settings["OnLaunch"] = on
+    command = [SETTER] if os.geteuid() == 0 else ["pkexec", SETTER]
+    result = subprocess.run(command, input=json.dumps(settings), text=True)
+    if result.returncode != 0:
+        sys.exit(result.returncode)
 
 
 # ---------------------------------------------------------------- flatpak

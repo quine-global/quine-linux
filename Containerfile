@@ -97,6 +97,14 @@ FROM updated AS taskbar-builder
 COPY taskbar/ /tmp/taskbar/
 RUN /tmp/taskbar/build.sh
 
+# --- Builds Quine Linux's own System Settings pages (README, "Quine Linux
+# settings"): the "Quine Linux" category and its App Updates page
+# (settings/build.sh), -devel pinned like taskbar-builder's.
+FROM updated AS settings-builder
+
+COPY settings/ /tmp/settings/
+RUN /tmp/settings/build.sh
+
 # --- Rebuilds what's behind administrator password prompts (README,
 # "Administrator prompts"): polkit-qt6-1, polkit-kde (the password dialog)
 # and kio-admin (Dolphin's "Act as Administrator"), each from Fedora's own
@@ -305,6 +313,8 @@ COPY --from=taskmanager-builder /out/usr/lib64/ /usr/lib64/
 
 # The Taskbar page and the taskbar's right-click menu (taskbar-builder, above).
 COPY --from=taskbar-builder /out/usr/ /usr/
+# Quine Linux's System Settings pages (settings-builder, above).
+COPY --from=settings-builder /out/usr/ /usr/
 
 # polkit-qt6-1, polkit-kde and kio-admin with our patches (admin-auth-builder,
 # above): the same versions as Fedora's, release <Fedora's>.quine, so they

@@ -513,6 +513,22 @@ app someone removed (Flatpak marks those as already preinstalled).
 
 By hand: `sudo flatpak preinstall -y`.
 
+## Quine Linux settings
+
+System Settings has a **Quine Linux** category for our own settings
+(`settings/`, built by the Containerfile's `settings-builder`): the
+category is `settings/categories/settings-quine.desktop`, and each page is a
+QML System Settings module whose JSON names `quine` as its parent category.
+
+- **App Updates** (`settings/appupdates`, `kcm_quine_appupdates`): whether
+  apps update when they're opened ([below](#app-updates-on-launch)), and
+  exceptions for single apps. It's the system's setting, for everyone:
+  **Apply** asks for an administrator's password and writes
+  `/etc/quine-linux/app-updates.conf` through
+  `pkexec /usr/libexec/quine-linux/app-updates-set` (polkit action
+  `com.quineglobal.app-updates.set`), which takes JSON on stdin and refuses
+  anything else.
+
 ## App updates on launch
 
 (Where every Quine app is published and how each updates:
@@ -557,10 +573,13 @@ system's own update (uupd) and nothing runs in the background. All of it is
   update installed apps. An update that needs a new runtime is an install,
   which Aurora's rules allow for `wheel` without asking; anyone else gets
   polkit's prompt.
-- **Opting out.** Users: `quine-app-updates off` (all apps) or
-  `quine-app-updates off <app id>`, `on` to undo, `status` to see
-  (`~/.config/quine-linux/app-updates.conf`; an admin can set the same in
-  `/etc/quine-linux/app-updates.conf`). App developers:
+- **Turning it off.** It's the system's setting, for everyone:
+  `/etc/quine-linux/app-updates.conf`, changed with System Settings →
+  Quine Linux → **App Updates** ([above](#quine-linux-settings)), or
+  `quine-app-updates off` (all apps) / `off <app id>`, `on` to undo,
+  `status` to see, which ask for an administrator's password the same
+  way. (Users' own `~/.config/quine-linux/app-updates.conf` no longer
+  applies.) App developers:
   `flatpak build-finish --metadata=X-Quine=UpdateOnLaunch=false`, read from
   the installed app's metadata.
 
