@@ -356,6 +356,22 @@ menu/
   installer outside the live ISO) just isn't shown; `live/build.sh` runs
   build-menu again after adding the installer.
 
+## The Trash portal
+
+Sandboxed apps (every Flatpak) trash files through xdg-desktop-portal's
+Trash portal. Fedora's 1.22.1 refuses to trash anything if the trash folder
+(`~/.local/share/Trash`, its `files` or `info`) isn't exactly 0700, and
+answers a failure with a bare 0, so apps can only say "Trash portal failed".
+We rebuild Fedora's package (`xdg-desktop-portal/build.sh`, release
+`.quine`) with two patches:
+
+- `0001`: upstream's fix (flatpak/xdg-desktop-portal#2088, on `main`, not
+  released yet): any mode is accepted, with a warning in the journal. Drop
+  it once Fedora ships a release with it.
+- `0002`: ours: a failed `TrashFile` returns a D-Bus error saying why.
+  GLib passes it on, so an app's "couldn't trash" message includes the
+  reason.
+
 ## Launch feedback
 
 Plasma shows a starting app as a spinning icon in the task manager, and stock

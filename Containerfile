@@ -114,6 +114,15 @@ FROM updated AS kwin-builder
 COPY kwin/ /tmp/kwin/
 RUN /tmp/kwin/build.sh
 
+# --- Rebuilds xdg-desktop-portal so sandboxed apps can trash files whatever
+# the trash folder's permissions, and are told why when trashing fails
+# (README, "The Trash portal"): Fedora's own source RPM of the version the
+# image ships, plus xdg-desktop-portal/*.patch.
+FROM updated AS xdg-desktop-portal-builder
+
+COPY xdg-desktop-portal/ /tmp/xdg-desktop-portal/
+RUN /tmp/xdg-desktop-portal/build.sh
+
 # --- Python packages for our scripts (quine-app-updates), with uv. ---
 # python/pyproject.toml lists them and python/uv.lock pins each version and
 # its sdist's hash (`uv sync --frozen` refuses anything else). They go into
@@ -320,6 +329,13 @@ COPY --from=kwin-builder /out/ /tmp/kwin-rpms/
 RUN dnf install -y /tmp/kwin-rpms/*.rpm && \
     rpm -q kwin kwin-common kwin-libs | tee /dev/stderr | grep -c '\.quine\.' | grep -qx 3 && \
     rm -rf /tmp/kwin-rpms
+
+# xdg-desktop-portal with our trash patches (xdg-desktop-portal-builder,
+# above), the same way: Fedora's version, release <Fedora's>.quine.
+COPY --from=xdg-desktop-portal-builder /out/ /tmp/xdg-desktop-portal-rpms/
+RUN dnf install -y /tmp/xdg-desktop-portal-rpms/*.rpm && \
+    rpm -q xdg-desktop-portal | tee /dev/stderr | grep -q '\.quine\.' && \
+    rm -rf /tmp/xdg-desktop-portal-rpms
 
 # Updates are signed (README "Signed images"): images from the name installed
 # systems update from must carry a GPG signature by the "Quine Global
