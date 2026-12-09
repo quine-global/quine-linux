@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Prints the desktop file IDs of the apps the start menu marks as new, newest
+# first, one per line: Flatpak apps (system and user installations) installed
+# since the second-to-last Bazaar session started, or since the only one.
+# Nothing before the first session. Kickoff runs it each time it opens
+# (README "Kickoff (the start menu)").
+#
+# Sessions: our Bazaar fork appends each one's start (Unix seconds) to
+# $XDG_STATE_HOME/bazaar/sessions, in its sandbox
+# ~/.var/app/io.github.kolunmi.Bazaar/.local/state/bazaar/sessions.
+# Installed: when the app's directory in the installation was created (its
+# birth time). Updates keep the directory, so an updated app isn't new; one
+# uninstalled and installed again is.
+set -uo pipefail
+
+state=${XDG_STATE_HOME:-$HOME/.local/state}
+since=$(cat "$HOME/.var/app/io.github.kolunmi.Bazaar/.local/state/bazaar/sessions" \
+  "$state/bazaar/sessions" 2>/dev/null | grep -E '^[0-9]+$' | sort -n | tail -n 2 | head -n 1)
+[ -n "$since" ] || exit 0
+
+for installation in /var/lib/flatpak "${XDG_DATA_HOME:-$HOME/.local/share}/flatpak"; do
+  for dir in "$installation"/app/*/; do
+    [ -d "$dir" ] || continue
+    born=$(stat -c %W "$dir" 2>/dev/null) || continue
+    # 0: the filesystem doesn't record birth times; then nothing is new.
+    [ "$born" -gt 0 ] && [ "$born" -ge "$since" ] || continue
+    id=$(basename "$dir")
+    # Its exported desktop files: <id>.desktop, and <id>.<more>.desktop.
+    for desktop in "$installation/exports/share/applications/$id".desktop \
+      "$installation/exports/share/applications/$id".*.desktop; do
+      [ -e "$desktop" ] && printf '%s %s\n' "$born" "$(basename "$desktop")"
+    done
+  done
+done | sort -rn | cut -d' ' -f2- | awk '!seen[$0]++'

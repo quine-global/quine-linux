@@ -314,6 +314,18 @@ than here. Our changes:
 - While searching, a last row under the results, "Install “seahorse” from
   Bazaar", which opens Bazaar searching for the same words
   (`flatpak run io.github.kolunmi.Bazaar --search-for=…`).
+- No favorites. Kickoff opens on Home, one grid: the new apps first, with a
+  "New!" badge, then recently and frequently used apps, alternating
+  (Plasma's usage history). The sidebar has no row for it; Escape in a
+  category goes back to it.
+- "New" is ours, everywhere in Kickoff: Flatpaks installed since the
+  second-to-last Bazaar session started (or since the only one), so a new
+  app stays marked until Bazaar has been opened twice since.
+  `overlay/usr/libexec/quine-linux/new-apps` lists them (Kickoff runs it
+  each time it opens): sessions from our Bazaar fork, which records when
+  each starts (`~/.var/app/io.github.kolunmi.Bazaar/.local/state/bazaar/sessions`),
+  install times from when the app's directory under `/var/lib/flatpak/app`
+  (or the user's) was created.
 
 ### The menu tree
 
