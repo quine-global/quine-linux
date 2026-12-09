@@ -53,6 +53,11 @@ other apps. This file is what you'd otherwise rediscover the hard way.
   dragged through; apps opt out in kcminputrc `[PopupPointerFocus] OptOut`
   (README "Menus you can drag through"). Drop it once upstream's kwin!7359
   ships.
+- **xdg-desktop-portal** is Fedora's, rebuilt with
+  `xdg-desktop-portal/*.patch` (`xdg-desktop-portal/build.sh`, as kwin's), so
+  sandboxed apps can trash files whatever the trash folder's mode, and hear
+  why when they can't (README "The Trash portal"). Drop `0001` once Fedora
+  ships an xdg-desktop-portal release with upstream's #2088.
 - **Our apps** (layer-wizard, dnf-package-store, swap-watchdog) come from the
   forge's `quine` RPM group, built by each app's own CI; a fix to one reaches
   the image on the next build. KeyMaker and Quple come as Flatpaks from our
