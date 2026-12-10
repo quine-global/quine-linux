@@ -85,6 +85,7 @@ jobs:
           fedora: ${{ steps.fedora.outputs.release }}
           require-signing: 'true'
           signing-key: ${{ secrets.RPM_SIGNING_KEY }}
+          signing-passphrase: ${{ secrets.RPM_SIGNING_PASSPHRASE }}
           registry-username: ${{ vars.REGISTRY_USER || github.actor }}
           registry-password: ${{ secrets.REGISTRY_TOKEN }}
 
