@@ -211,7 +211,9 @@ login): created that way if it's missing, set back to 700 if something made
 it world-readable.
 
 KeyMaker (`io.github.tobagin.keysmith`), for making and managing SSH keys, is
-preinstalled (`overlay/etc/flatpak/preinstall.d/quine-linux.preinstall`).
+preinstalled from our repo (`overlay/etc/flatpak/preinstall.d/quine-linux.preinstall`).
+A machine that got Flathub's copy before that moves to ours like Central
+Package does (`flatpak-to-quine-repo`, below).
 
 ### overlay/etc/xdg/kwinrc
 
