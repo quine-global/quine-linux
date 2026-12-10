@@ -1,0 +1,93 @@
+name: qtermwidget RPM
+
+# Builds qtermwidget with our patches (qtermwidget/build.sh: Fedora's source
+# RPM of its newest qtermwidget, plus qtermwidget/*.patch), signs it, and
+# uploads it to the forge's `quine` RPM group, which Quine Linux machines
+# have as a priority repo (repos/quine-linux.repo): `dnf install qterminal`
+# then gets ours (README "qtermwidget"). Not part of the image.
+#
+# Daily, so a new Fedora build is followed within a day (until then the repo's
+# priority keeps ours, but a qterminal that needs a newer qtermwidget can't
+# install). It only builds when Fedora's version or our patches changed:
+# otherwise that release is published already. Each architecture natively on
+# its own runner, for the Fedora release the image is on (its version label).
+#
+# Secrets: REGISTRY_TOKEN (package write, as iso.yml), RPM_SIGNING_KEY (the
+# quine-global organization's: app-build's README, "Signing").
+on:
+  push:
+    branches: [main]
+    paths: ['qtermwidget/**', '.forgejo/workflows/qtermwidget.yml']
+  schedule:
+    - cron: '30 9 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: qtermwidget-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  rpm:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: runner-x86-linux
+            tag: latest
+          - arch: arm64
+            runner: runner-arm64-linux
+            tag: latest-arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      # Full history: the release counts the commits that touched qtermwidget/.
+      - uses: https://forge.in.quineglobal.com/quine-global/mirror-actions-checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fedora release of the image
+        id: fedora
+        env:
+          TAG: ${{ matrix.tag }}
+        run: |
+          set -euo pipefail
+          reg=https://registry.quineglobal.com
+          tok=$(curl -fsS "$reg/v2/token?service=container_registry&scope=repository:quine-linux:pull" |
+            sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+          cfg=$(curl -fsS -H "Authorization: Bearer $tok" -H "Accept: application/vnd.oci.image.manifest.v1+json" \
+            "$reg/v2/quine-linux/manifests/$TAG" | grep -o '"config":{[^}]*}' | grep -o 'sha256:[0-9a-f]*')
+          release=$(curl -fsSL -H "Authorization: Bearer $tok" "$reg/v2/quine-linux/blobs/$cfg" |
+            grep -o '"org.opencontainers.image.version":"[0-9]*' | grep -o '[0-9]*$')
+          [ -n "$release" ] || { echo "::error::couldn't read the image's Fedora release"; exit 1; }
+          echo "quine-linux:$TAG is on Fedora $release"
+          echo "release=$release" >>"$GITHUB_OUTPUT"
+
+      - name: Build
+        id: build
+        env:
+          FEDORA: ${{ steps.fedora.outputs.release }}
+        run: |
+          set -euo pipefail
+          rm -rf out && mkdir out
+          QUINE_N=$(git rev-list --count HEAD -- qtermwidget/)
+          export QUINE_N
+          podman run --rm -v "$PWD/qtermwidget":/qtw:ro -v "$PWD/out":/out -e QUINE_N \
+            -e PUBLISHED_URL=https://packages.quineglobal.com/quine-linux/rpm/ \
+            "registry.fedoraproject.org/fedora:$FEDORA" bash /qtw/build.sh
+          if ls out/*.rpm >/dev/null 2>&1; then echo "built=true" >>"$GITHUB_OUTPUT"; fi
+
+      - name: Sign and upload
+        if: steps.build.outputs.built == 'true'
+        uses: https://forge.in.quineglobal.com/quine-global/app-build@v1
+        with:
+          name: qtermwidget
+          kind: prebuilt
+          fedora: ${{ steps.fedora.outputs.release }}
+          require-signing: 'true'
+          signing-key: ${{ secrets.RPM_SIGNING_KEY }}
+          registry-username: ${{ vars.REGISTRY_USER || github.actor }}
+          registry-password: ${{ secrets.REGISTRY_TOKEN }}
+
+      - name: Clean up
+        if: always()
+        run: rm -rf out

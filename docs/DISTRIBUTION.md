@@ -28,6 +28,7 @@ outside download comes from one of these.
 | Quine Linux itself | registry (bootc) | When someone runs System Update (`quine-update`, or the update bar's Update Now), through Aurora's `uupd`; no nightly update (README "System Update") |
 | Flatpak apps (ours and Flathub's) | `flatpak.quineglobal.com`, Flathub | **When opened**: `quine-app-updates` checks the app's repo and installs a newer version before it starts (README "App updates on launch") |
 | Our RPM apps (layer-wizard, dnf-package-store, swap-watchdog) | the forge's `quine` RPM group, built into the image | With the image |
+| Our builds of Fedora packages (qtermwidget) | `packages.quineglobal.com/quine-linux/rpm/` (the forge's `quine` group), a repo every machine has with priority, so they replace Fedora's (README "Our RPM repo"); built daily by quine-linux's `qtermwidget.yml` | With dnf/rpm-ostree, like Fedora's packages |
 | Hyper, macOS | Homebrew cask `quine-hyper` or the dmg | Sparkle, from the tap's `hyper-*.xml` appcasts; downloads in the background and installs when Hyper quits |
 | Hyper, Linux | `packages.quineglobal.com` (apt/dnf), the AppImage, or the Homebrew cask | The package manager; Hyper's notification shows the command (`app/utils/linux-install.ts` in Hyper). Planned: the Quine Flatpak repo, so `quine-app-updates` covers it |
 | Hyper, Windows | the installer from GitHub releases | Hyper's own updater, against `hyper.quineglobal.com/update` |
@@ -41,7 +42,8 @@ outside download comes from one of these.
 
 - **Flatpak repo:** `D8A7EB83CA7D77EFF171D12A98815AFF3222E41B` (in the
   `.flatpakrepo` file).
-- **apt/dnf repos:** `06249465F4C6A0A851211266772797169CE1D647`,
+- **apt/dnf repos, and each RPM in our `quine` group** (app-build signs
+  them; machines check with `gpgcheck=1`): `06249465F4C6A0A851211266772797169CE1D647`,
   "Quine Global Packages", at `https://packages.quineglobal.com/quine-packages.asc`.
 - **Sparkle (Hyper and Quintodrome):** Ed25519, `SUPublicEDKey`
   `PasstyI8TVmTzH+i0ICnqwn2Z6BpqwOjcMwpyKhSFXk=` in each app's Info.plist.

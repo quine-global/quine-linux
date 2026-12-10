@@ -1,0 +1,190 @@
+From 62f511396f0623e90c08799dc5b8961f4cfc7d44 Mon Sep 17 00:00:00 2001
+From: Philip Peterson <1326208+philip-peterson@users.noreply.github.com>
+Date: Wed, 9 Dec 2026 01:36:33 -0900
+Subject: [PATCH] Keep bold (and other) faces' glyphs in their cells
+
+Cells are as wide as the regular face's characters, but a run of text in
+another face was drawn as one string at that face's own advances. When the
+face isn't the same width, the run spills into the next cells or falls
+short of them: with Noto Sans Mono 12pt at 1.5x scale and full hinting,
+Bold is 10-11px a character where Regular is 10, so "**Your question:**
+what" loses its space and a bold word overlaps the comma after it.
+
+When a face's ASCII advances aren't exactly the cell width (checked once
+per face, cached until the font changes), shape the run with QTextLayout
+and move each glyph to the start of its cell before drawing it, keeping a
+combining mark's offset from its base character. Faces that fit the cells
+are drawn as before.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ lib/TerminalDisplay.cpp | 99 ++++++++++++++++++++++++++++++++++++++++-
+ lib/TerminalDisplay.h   |  7 +++
+ 2 files changed, 105 insertions(+), 1 deletion(-)
+
+diff --git a/lib/TerminalDisplay.cpp b/lib/TerminalDisplay.cpp
+index 29e1269..43504e2 100644
+--- a/lib/TerminalDisplay.cpp
++++ b/lib/TerminalDisplay.cpp
+@@ -42,6 +42,10 @@
+ #include <QRegularExpression>
+ #include <QStyle>
+ #include <QTimer>
++#include <QTextLayout>
++#include <QGlyphRun>
++#include <QFontMetricsF>
++#include <QVarLengthArray>
+ #include <QtDebug>
+ #include <QUrl>
+ #include <QMimeData>
+@@ -319,6 +323,7 @@ void TerminalDisplay::fontChange(const QFont&)
+   }
+ 
+   _fixedFont_original = _fixedFont;
++  _fontFitsCells.clear();
+ 
+   if (_fontWidth < 1)
+     _fontWidth=1;
+@@ -943,7 +948,13 @@ void TerminalDisplay::drawCharacters(QPainter& painter,
+         // This still allows RTL characters to be rendered in the RTL way.
+         painter.setLayoutDirection(Qt::LeftToRight);
+ 
+-        if (_bidiEnabled) {
++        if (_fixedFont && !tooWide && !fontFitsCells(painter.font())) {
++            // This face (bold, say) is wider or narrower than the cells, which
++            // come from the regular face: drawn as one string, the text would
++            // spill into the next cells or fall short of them.
++            drawTextOnCells(painter, rect, text);
++        }
++        else if (_bidiEnabled) {
+             if (tooWide)
+             {
+                 QRect drawRect(rect.topLeft(), rect.size());
+@@ -965,6 +976,92 @@ void TerminalDisplay::drawCharacters(QPainter& painter,
+     }
+ }
+ 
++bool TerminalDisplay::fontFitsCells(const QFont& font)
++{
++    const QString key = font.key();
++    const auto cached = _fontFitsCells.constFind(key);
++    if (cached != _fontFitsCells.constEnd())
++        return *cached;
++
++    // The cells are _fontWidth wide, from the regular face. Hinting can make a
++    // bold face's characters a pixel wider (Noto Sans Mono Bold: 10 and 11 px
++    // where Regular is 10), and without hinting advances are fractional.
++    const QFontMetricsF fm(font);
++    bool fits = true;
++    for (const char* c = REPCHAR; *c; ++c)
++    {
++        if (!qFuzzyCompare(fm.horizontalAdvance(QLatin1Char(*c)), static_cast<qreal>(_fontWidth)))
++        {
++            fits = false;
++            break;
++        }
++    }
++    _fontFitsCells.insert(key, fits);
++    return fits;
++}
++
++void TerminalDisplay::drawTextOnCells(QPainter& painter, const QRect& rect, const std::wstring& text)
++{
++    const QString str = QString::fromStdWString(text);
++
++    // The cell each UTF-16 code unit starts in: combining marks take none,
++    // double-width characters two.
++    QVarLengthArray<int, 256> cellOf(str.size());
++    int cell = 0;
++    qsizetype unit = 0;
++    for (const wchar_t ch : text)
++    {
++        const int units = static_cast<uint>(ch) > 0xFFFF ? 2 : 1;
++        for (int i = 0; i < units && unit < str.size(); ++i)
++            cellOf[unit++] = cell;
++        cell += qMax(0, konsole_wcwidth(ch));
++    }
++
++    QTextLayout layout(str, painter.font());
++    QTextOption option;
++    option.setTextDirection(Qt::LeftToRight);
++    option.setWrapMode(QTextOption::NoWrap);
++    layout.setTextOption(option);
++    layout.beginLayout();
++    QTextLine line = layout.createLine();
++    layout.endLayout();
++    if (!line.isValid())
++        return;
++
++    // Same baseline as drawText() above.
++    const QPointF origin(rect.x(), rect.y() + _fontAscent + _lineSpacing - line.ascent());
++    const auto runs = line.glyphRuns(-1, -1, QTextLayout::RetrieveGlyphIndexes
++                                             | QTextLayout::RetrieveGlyphPositions
++                                             | QTextLayout::RetrieveStringIndexes);
++    for (QGlyphRun run : runs)
++    {
++        QList<QPointF> positions = run.positions();
++        const QList<qsizetype> indexes = run.stringIndexes();
++        if (indexes.size() != positions.size())
++        {
++            painter.drawGlyphRun(origin, run);
++            continue;
++        }
++        // Move each glyph to its cell, keeping its offset from the first glyph
++        // in that cell (a combining mark over its base character).
++        int lastCell = -1;
++        qreal cellStart = 0;
++        for (qsizetype i = 0; i < positions.size(); ++i)
++        {
++            const qsizetype index = qBound<qsizetype>(0, indexes[i], str.size() - 1);
++            const int glyphCell = cellOf[index];
++            if (glyphCell != lastCell)
++            {
++                lastCell = glyphCell;
++                cellStart = positions[i].x();
++            }
++            positions[i].setX(glyphCell * _fontWidth + (positions[i].x() - cellStart));
++        }
++        run.setPositions(positions);
++        painter.drawGlyphRun(origin, run);
++    }
++}
++
+ void TerminalDisplay::drawTextFragment(QPainter& painter ,
+                                        const QRect& rect,
+                                        const std::wstring& text,
+diff --git a/lib/TerminalDisplay.h b/lib/TerminalDisplay.h
+index 0c881b8..2c301aa 100644
+--- a/lib/TerminalDisplay.h
++++ b/lib/TerminalDisplay.h
+@@ -23,6 +23,7 @@
+ 
+ // Qt
+ #include <QColor>
++#include <QHash>
+ #include <QPointer>
+ #include <QScrollBar>
+ #include <QString>
+@@ -702,6 +703,11 @@ private:
+     void drawCharacters(QPainter& painter, const QRect& rect,  const std::wstring& text,
+                                            const Character* style, bool invertCharacterColor,
+                                            bool tooWide = false);
++    // whether every character of the given font is exactly one cell wide
++    bool fontFitsCells(const QFont& font);
++    // draws text with each glyph at the start of its cell, for fonts (usually a
++    // bold or italic face) whose characters aren't exactly one cell wide
++    void drawTextOnCells(QPainter& painter, const QRect& rect, const std::wstring& text);
+     // draws a string of line graphics
+     void drawLineCharString(QPainter& painter, int x, int y,
+                             const std::wstring& str, const Character* attributes) const;
+@@ -775,6 +781,7 @@ private:
+ 
+     bool _fixedFont; // has fixed pitch
+     bool _fixedFont_original; // used only in textWidth()
++    QHash<QString, bool> _fontFitsCells; // QFont::key() -> fontFitsCells(), cleared on font change
+     int  _fontHeight;     // height
+     int  _fontWidth;     // width
+     int  _fontAscent;     // ascend
+-- 
+2.50.1 (Apple Git-155)
+

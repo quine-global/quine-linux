@@ -69,6 +69,11 @@ other apps. This file is what you'd otherwise rediscover the hard way.
   the image on the next build. KeyMaker and Quple come as Flatpaks from our
   repo, flatpak.quineglobal.com: their CI upload builds, and
   quine-global/flatpak-repo alone publishes them (docs/DISTRIBUTION.md).
+- **Our RPM repo** (`repos/quine-linux.repo`, priority 10, signed packages
+  only) is on every machine, added last in the Containerfile so the build's
+  own dnf installs don't see it. **qtermwidget** with our patches is built
+  into it daily by `qtermwidget.yml` (`qtermwidget/build.sh`), not into the
+  image, so `dnf install qterminal` gets ours (README "qtermwidget").
 - **Python packages for our scripts** (PyGObject, for quine-app-updates):
   uv, from `python/uv.lock`, into a venv at `/usr/lib/quine-linux/python`
   (the Containerfile's `python-builder` stage), not python3-* RPMs. Change

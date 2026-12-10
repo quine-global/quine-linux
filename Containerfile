@@ -426,6 +426,17 @@ RUN systemctl --global enable disk-cleanup.timer ssh-agent.socket gpg-agent.sock
     test ! -e /etc/systemd/user/sockets.target.wants/gpg-agent-ssh.socket && \
     test ! -e /usr/lib/systemd/user/sockets.target.wants/gpg-agent-ssh.socket
 
+# Our RPM repo (README "Our RPM repo"), for what users install themselves:
+# with priority, our builds (qtermwidget) win over Fedora's. Added last, so
+# none of the build's own dnf installs above see it: it would win there too,
+# with gpgcheck=1.
+COPY repos/quine-linux.repo /etc/yum.repos.d/quine-linux.repo
+COPY repos/RPM-GPG-KEY-quine-packages repos/RPM-GPG-KEY-quine-forge /etc/pki/rpm-gpg/
+RUN grep -q '^priority=10$' /etc/yum.repos.d/quine-linux.repo && \
+    gpg --batch --with-colons --import-options show-only \
+      --import /etc/pki/rpm-gpg/RPM-GPG-KEY-quine-packages 2>/dev/null | \
+      grep -q '^fpr:*06249465F4C6A0A851211266772797169CE1D647:'
+
 # Last: the repo metadata the `updated` stage kept for the build's stages,
 # and anything since. Not part of the system.
 RUN dnf clean all && rm -rf /var/cache/libdnf5

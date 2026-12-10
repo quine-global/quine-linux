@@ -527,6 +527,50 @@ OptOut=org.example.App,org.example.Other
 `kwriteconfig6 --file kcminputrc --group PopupPointerFocus --key OptOut org.example.App`.
 KWin reads it as it changes, with no logout.
 
+## Our RPM repo
+
+Every machine has our RPM repo, `quine-linux`
+(`repos/quine-linux.repo` → `/etc/yum.repos.d/`): the forge's quine-global
+`quine` group, public at https://packages.quineglobal.com/quine-linux/rpm/
+(petersweb-infra's `edge.nix` passes only dnf's requests through to the
+forge, with the login `quine` / `linux`, which keeps crawlers out and isn't a
+secret). It's for what people install themselves (`dnf install`,
+`rpm-ostree install`, layer-wizard); our apps in the image come with the
+image.
+
+- **Priority 10** (dnf's default is 99): a package that's here and in
+  Fedora's repos comes from here, whatever the versions. That's how our
+  builds of Fedora packages (qtermwidget, below) replace Fedora's.
+- **Signed:** each package with the Quine Global Packages key
+  (`gpgcheck=1`; app-build signs them, its README "Signing"), the index
+  with the forge's key (`repo_gpgcheck=1`). Both public keys are in
+  `repos/`, installed in `/etc/pki/rpm-gpg/`. dnf refuses an unsigned
+  package from it ("The package is not signed").
+- **Skipped when unreachable** (`skip_if_unavailable`), so it never stops an
+  update.
+- **Added last** in the Containerfile: the build's own `dnf install`s would
+  otherwise take our apps from it, signature check included.
+
+## qtermwidget
+
+`dnf install qterminal` gets our **qtermwidget**, the terminal widget
+qterminal draws with, instead of Fedora's: Fedora's qterminal, our
+qtermwidget, from the repo above by its priority. Ours keeps bold (and other)
+faces' glyphs in their cells, where Fedora's lets a bold word spill over the
+next character (`qtermwidget/bold-glyphs-on-grid.patch`, from
+quine-global/qtermwidget's `bold-glyphs-on-grid` branch; patches are
+developed there, then copied here).
+
+It isn't in the image. `.forgejo/workflows/qtermwidget.yml` builds it daily
+for both architectures (`qtermwidget/build.sh`): Fedora's source RPM of its
+newest qtermwidget, for the Fedora release the image is on, with Fedora's
+spec plus `qtermwidget/*.patch`, release `<Fedora's>.quine<N>`, N counting
+the commits that changed `qtermwidget/`. It only builds and uploads when
+that release isn't published yet, so when Fedora updates qtermwidget or a
+patch changes. A push that only touches `qtermwidget/` doesn't build the
+image (`iso.yml`'s `paths-ignore`). If a new qtermwidget moves the code, the
+patch stops applying and the workflow fails and says so.
+
 ## Signed images
 
 Images are signed with GPG, by the **"Quine Global Packages"** key, the same
