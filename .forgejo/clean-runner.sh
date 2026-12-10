@@ -23,6 +23,8 @@
 #   2026-11-08 and a 9.6 GB volume (bootc-image-builder's store from before
 #   BIB_STORE) sat there for weeks, until Fedora's daily growth tipped the
 #   amd64 build into "no space left on device" (2026-11-29 to 12-01).
+# - /var/tmp/quine-chunkah.*: rechunk.sh's output (a whole image, ~5.5 GB),
+#   if a build is killed while it runs.
 #
 # Kept: buildah's cache mounts (/var/tmp/buildah-cache-*, the dnf cache
 # between builds) and the other repos' build caches (/var/cache/quine-*).
@@ -42,7 +44,8 @@ podman volume prune -f || true
 
 echo "== Temp dirs"
 shopt -s nullglob
-tmp=(/var/tmp/container_images_storage* /var/tmp/buildah[0-9]* /var/lib/containers/tmp)
+tmp=(/var/tmp/container_images_storage* /var/tmp/buildah[0-9]* /var/lib/containers/tmp
+     /var/tmp/quine-chunkah.*)
 if [ ${#tmp[@]} -gt 0 ]; then
   du -sh "${tmp[@]}" 2>/dev/null || true
   rm -rf "${tmp[@]}"

@@ -141,7 +141,8 @@ jobs:
         run: |
           .forgejo/vendor-images.sh \
             quay.io/fedora/fedora:latest \
-            ghcr.io/osbuild/bootc-image-builder:latest
+            ghcr.io/osbuild/bootc-image-builder:latest \
+            "$(.forgejo/rechunk.sh --image)"
 
       - name: Pull base images
         # Before the builds, with retries: quay.io's CDN cuts off multi-GB
@@ -154,7 +155,8 @@ jobs:
           for img in \
             "$BASE_IMAGE" \
             quay.io/fedora/fedora:latest \
-            ghcr.io/osbuild/bootc-image-builder:latest; do
+            ghcr.io/osbuild/bootc-image-builder:latest \
+            "$(.forgejo/rechunk.sh --image)"; do
             start=$SECONDS
             for try in 1 2 3 4 5; do
               echo "== pulling $img (attempt $try/5)"
@@ -175,6 +177,12 @@ jobs:
       # anywhere in the build): .forgejo/retry-on-network-error.sh.
       - name: Build image
         run: .forgejo/retry-on-network-error.sh task build-image CONTAINER_RUNTIME=podman BASE_IMAGE="$BASE_IMAGE" $ARCH_VARS
+
+      # Content-based layers, so an update downloads what changed, not most
+      # of the image (README "Smaller updates"). Before the push: the disk
+      # image and ISO are built from the same, rechunked image.
+      - name: Rechunk image
+        run: .forgejo/rechunk.sh localhost/quine-linux
 
       - name: Push image
         env:
