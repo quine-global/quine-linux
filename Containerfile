@@ -432,10 +432,14 @@ RUN systemctl --global enable disk-cleanup.timer ssh-agent.socket gpg-agent.sock
 # with gpgcheck=1.
 COPY repos/quine-linux.repo /etc/yum.repos.d/quine-linux.repo
 COPY repos/RPM-GPG-KEY-quine-packages repos/RPM-GPG-KEY-quine-forge /etc/pki/rpm-gpg/
+# gpg gets a throwaway home: /root is a link to /var/roothome, which doesn't
+# exist at build time, so gpg can't make ~/.gnupg there.
 RUN grep -q '^priority=10$' /etc/yum.repos.d/quine-linux.repo && \
+    export GNUPGHOME=$(mktemp -d) && \
     gpg --batch --with-colons --import-options show-only \
       --import /etc/pki/rpm-gpg/RPM-GPG-KEY-quine-packages 2>/dev/null | \
-      grep -q '^fpr:*06249465F4C6A0A851211266772797169CE1D647:'
+      grep -q '^fpr:*06249465F4C6A0A851211266772797169CE1D647:' && \
+    rm -rf "$GNUPGHOME"
 
 # Last: the repo metadata the `updated` stage kept for the build's stages,
 # and anything since. Not part of the system.
