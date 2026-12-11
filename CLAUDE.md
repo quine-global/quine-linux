@@ -66,8 +66,9 @@ other apps. This file is what you'd otherwise rediscover the hard way.
   ships an xdg-desktop-portal release with upstream's #2088.
 - **Our apps** (layer-wizard, dnf-package-store, swap-watchdog) come from the
   forge's `quine` RPM group, built by each app's own CI; a fix to one reaches
-  the image on the next build. KeyMaker and Quple come as Flatpaks from our
-  repo, flatpak.quineglobal.com: their CI upload builds, and
+  the image on the next build. KeyMaker, Quple and our forks of Central
+  Package (Bazaar) and Falkon come as Flatpaks from our repo,
+  flatpak.quineglobal.com: their CI upload builds, and
   quine-global/flatpak-repo alone publishes them (docs/DISTRIBUTION.md).
 - **Our RPM repo** (`repos/quine-linux.repo`, priority 10, signed packages
   only) is on every machine, added last in the Containerfile so the build's

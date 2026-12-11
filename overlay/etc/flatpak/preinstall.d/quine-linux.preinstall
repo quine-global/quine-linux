@@ -4,9 +4,13 @@
 # user who later uninstalls one of the Install=true apps below just keeps
 # it uninstalled (preinstall never reinstalls something explicitly removed).
 
+# Falkon: our fork's build (quine-global/falkon, branch master), from our
+# repo by collection ID, not Flathub's. Same app ID, so profiles carry over;
+# machines that have Flathub's are moved by flatpak-to-quine-repo.
 [Flatpak Preinstall org.kde.falkon]
 Branch=stable
 IsRuntime=false
+CollectionID=com.quineglobal.Flatpak
 
 [Flatpak Preinstall org.mozilla.firefox]
 Branch=stable

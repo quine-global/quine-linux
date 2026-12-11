@@ -266,6 +266,20 @@ Plasma update script
 (`overlay/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/91-quine-pin-falkon.js`),
 so if they unpin it, it stays unpinned.
 
+### Falkon
+
+Falkon is our fork's build, not Flathub's: quine-global/falkon (upstream
+`master` plus our changes) builds it as a Flatpak with Flathub's manifest
+(`.forgejo/flatpak/org.kde.falkon.json`, this checkout as the source) on every
+push to `master`, and quine-global/flatpak-repo publishes it to
+flatpak.quineglobal.com. It keeps Flathub's app ID, `org.kde.falkon`, so a
+profile (bookmarks, passwords, `~/.var/app/org.kde.falkon`) carries over. It's
+preinstalled from our repo by collection ID
+(`overlay/etc/flatpak/preinstall.d/quine-linux.preinstall`), and machines
+that have Flathub's move to ours the next time the network comes up
+(`flatpak-to-quine-repo`, as for Central Package below). Like every Flatpak,
+it updates when opened.
+
 ### Central Package
 
 Central Package is Bazaar, the Flatpak app store, from our fork
