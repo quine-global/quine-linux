@@ -342,6 +342,9 @@ than here. Our changes:
   each starts (`~/.var/app/io.github.kolunmi.Bazaar/.local/state/bazaar/sessions`),
   install times from when the app's directory under `/var/lib/flatpak/app`
   (or the user's) was created.
+- No Places tab (Computer, History, Frequently Used), so no tab bar: the
+  footer is just the leave buttons. Home already shows recent and frequent
+  apps, and Dolphin is where places are.
 
 ### The menu tree
 
