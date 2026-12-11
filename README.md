@@ -106,9 +106,10 @@ this repo.
 
 The image's version (its `org.opencontainers.image.version` label, which
 System Update and `rpm-ostree status` show) is ours, from
-`.forgejo/image-version.sh`: `0.1.9` for a release, and for every other
-build, which reaches machines too, the newest release, the build's date and
-its number that day: `0.1.9+20261211.1`. Before 2026-12-11 images carried
+`.forgejo/image-version.sh`: `0.1.9.fc45` for a release, and for every
+other build, which reaches machines too, the newest release, the build's
+date and its number that day: `0.1.9+20261211.1.fc45`. `fc45` is the Fedora
+release, as in RPMs' release tags. Before 2026-12-11 images carried
 Aurora's (`45.20261211.1`: Fedora 45, the date, the day's build).
 
 ## Releasing

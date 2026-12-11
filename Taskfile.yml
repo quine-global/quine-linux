@@ -67,10 +67,10 @@ tasks:
       # and isn't.
       REVISION:
         sh: git rev-parse HEAD 2>/dev/null || echo unknown
-      # Our version (0.1.9, or 0.1.9+20261211.1 between releases), over
-      # Aurora's 45.<date>.<n>: what System Update and rpm-ostree show.
+      # Our version (0.1.9.fc45, or 0.1.9+20261211.1.fc45 between releases),
+      # over Aurora's 45.<date>.<n>: what System Update and rpm-ostree show.
       VERSION:
-        sh: .forgejo/image-version.sh '{{if eq .TARGET_ARCH "arm64"}}-arm64{{end}}'
+        sh: SUDO='{{.SUDO}}' CONTAINER_RUNTIME='{{.CONTAINER_RUNTIME}}' .forgejo/image-version.sh '{{.BASE_IMAGE}}' '{{if eq .TARGET_ARCH "arm64"}}-arm64{{end}}'
     cmds:
       - >-
         {{.SUDO}} {{.CONTAINER_RUNTIME}} build --platform {{.PLATFORM}}
