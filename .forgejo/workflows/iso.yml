@@ -103,8 +103,12 @@ jobs:
       IMAGE_SIGNING_KEY: ${{ secrets.IMAGE_SIGNING_KEY }}
     steps:
       # No submodules: stage 0 (Aurora) comes from the registry now. Our pull
-      # mirror of code.forgejo.org/actions/checkout.
+      # mirror of code.forgejo.org/actions/checkout. The whole history, for
+      # the tags: the image's version is the newest release's
+      # (.forgejo/image-version.sh).
       - uses: https://forge.in.quineglobal.com/quine-global/mirror-actions-checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install task, rclone, just, yq and cosign
         # Only what the runner doesn't already have: both runners have all

@@ -102,6 +102,15 @@ a Forgejo token (scope `write:repository`) of an account that may run
 Actions in those repos and this one, since the automatic token only reaches
 this repo.
 
+## Versions
+
+The image's version (its `org.opencontainers.image.version` label, which
+System Update and `rpm-ostree status` show) is ours, from
+`.forgejo/image-version.sh`: `0.1.9` for a release, and for every other
+build, which reaches machines too, the newest release, the build's date and
+its number that day: `0.1.9+20261211.1`. Before 2026-12-11 images carried
+Aurora's (`45.20261211.1`: Fedora 45, the date, the day's build).
+
 ## Releasing
 
 On the forge: **Actions → Release → Run workflow**. It works out the next

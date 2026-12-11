@@ -10,7 +10,7 @@ name: qtermwidget RPM
 # priority keeps ours, but a qterminal that needs a newer qtermwidget can't
 # install). It only builds when Fedora's version or our patches changed:
 # otherwise that release is published already. Each architecture natively on
-# its own runner, for the Fedora release the image is on (its version label).
+# its own runner, for the Fedora release the image is on (its kernel's, the ostree.linux label).
 #
 # Secrets: REGISTRY_TOKEN (package write, as iso.yml), RPM_SIGNING_KEY (the
 # quine-global organization's: app-build's README, "Signing").
@@ -57,7 +57,7 @@ jobs:
           cfg=$(curl -fsS -H "Authorization: Bearer $tok" -H "Accept: application/vnd.oci.image.manifest.v1+json" \
             "$reg/v2/quine-linux/manifests/$TAG" | grep -o '"config":{[^}]*}' | grep -o 'sha256:[0-9a-f]*')
           release=$(curl -fsSL -H "Authorization: Bearer $tok" "$reg/v2/quine-linux/blobs/$cfg" |
-            grep -o '"org.opencontainers.image.version":"[0-9]*' | grep -o '[0-9]*$')
+            grep -o '"ostree.linux":"[^"]*' | grep -o 'fc[0-9]*' | grep -o '[0-9]*$')
           [ -n "$release" ] || { echo "::error::couldn't read the image's Fedora release"; exit 1; }
           echo "quine-linux:$TAG is on Fedora $release"
           echo "release=$release" >>"$GITHUB_OUTPUT"
