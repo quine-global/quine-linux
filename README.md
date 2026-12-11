@@ -577,6 +577,11 @@ image.
   update.
 - **Added last** in the Containerfile: the build's own `dnf install`s would
   otherwise take our apps from it, signature check included.
+- **Put back by layer-wizard** before it installs a `.qsi`: if the repo is
+  missing (an image from before it), disabled, or not at priority 10, it
+  installs its own copy (quine-global/layer-wizard's `packaging/quine-repo/`,
+  a copy of `repos/`: change both together). If another enabled repo has
+  priority 10 or better, it stops instead.
 
 ## qtermwidget
 
