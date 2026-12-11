@@ -571,27 +571,6 @@ patch changes. A push that only touches `qtermwidget/` doesn't build the
 image (`iso.yml`'s `paths-ignore`). If a new qtermwidget moves the code, the
 patch stops applying and the workflow fails and says so.
 
-## Smaller updates
-
-An update downloads only the image layers a machine doesn't have yet. Built
-straight from the Containerfile, though, most layers are new every build: one
-per `RUN`, plus Aurora's own packing, which puts 3.4 GB of packages in one
-1.7 GB layer. From 2026-12-08 to -10, each daily update downloaded 3.0-3.4 GB
-of the 5.5 GB image.
-
-So `iso.yml` rechunks the image after building it (`.forgejo/rechunk.sh`,
-the "Rechunk image" step): chunkah, as Aurora's build uses it, splits the
-whole image again into up to 400 content-based layers, files grouped by the
-RPM they came from. A package that didn't change lands in a layer with the
-same digest as the last build's, so machines skip it, and an update is about
-the size of what changed. The disk image and ISO are built from the
-rechunked image too. chunkah's version is pinned in `rechunk.sh`, and
-vendored into the forge's mirror like the other upstream images.
-
-zstd:chunked (only the changed files of a layer) would go further, but bootc
-only pulls that way with its experimental "unified storage", and not for
-machines with layered packages (which update through rpm-ostree).
-
 ## Signed images
 
 Images are signed with GPG, by the **"Quine Global Packages"** key, the same
