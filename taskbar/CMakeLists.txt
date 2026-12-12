@@ -4,7 +4,7 @@
 #   taskbar sits and which widgets it holds. It changes the shell through
 #   plasmashell's scripting interface on D-Bus, unlocking it only while it
 #   makes the change.
-# - menu/: the panel's right-click menu (org.quine.taskbarmenu, a
+# - menu/: the panel's right-click menu (com.quineglobal.taskbarmenu, a
 #   containment actions plugin), which opens that page.
 cmake_minimum_required(VERSION 3.16)
 project(quine-taskbar LANGUAGES CXX)

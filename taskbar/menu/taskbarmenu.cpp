@@ -33,6 +33,6 @@ void TaskbarMenu::openSettings()
     job->start();
 }
 
-K_PLUGIN_CLASS_WITH_JSON(TaskbarMenu, "org.quine.taskbarmenu.json")
+K_PLUGIN_CLASS_WITH_JSON(TaskbarMenu, "com.quineglobal.taskbarmenu.json")
 
 #include "taskbarmenu.moc"

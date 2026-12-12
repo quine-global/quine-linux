@@ -20,11 +20,11 @@ for (const panel of panels()) {
 // panel's at our menu); one with a group gets only what's in it.
 const actions = ConfigFile("plasma-org.kde.plasma.desktop-appletsrc", "ActionPlugins");
 
-// Panels: our menu (org.quine.taskbarmenu: Taskbar Settings…) instead of
+// Panels: our menu (com.quineglobal.taskbarmenu: Taskbar Settings…) instead of
 // Plasma's, whose Enter Edit Mode and Add Widgets lead to edit mode.
 const panelActions = ConfigFile(actions, "1");
 if (panelActions.keyList.length > 0) {
-    panelActions.writeEntry("RightButton;NoModifier", "org.quine.taskbarmenu");
+    panelActions.writeEntry("RightButton;NoModifier", "com.quineglobal.taskbarmenu");
 }
 
 // The desktop: Plasma's menu, without the Enter Edit Mode it would show

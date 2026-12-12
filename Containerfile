@@ -257,7 +257,7 @@ RUN sed -i 's|"/usr/share/backgrounds/default.jxl"|"file:///usr/share/wallpapers
 # - Plasma's unlock_widgets.js, a one-time Plasma 5 to 6 migration, would
 #   unlock it again: update scripts run in directory order, so it can run
 #   after ours.
-# - Right-clicking a panel shows our menu (org.quine.taskbarmenu: Taskbar
+# - Right-clicking a panel shows our menu (com.quineglobal.taskbarmenu: Taskbar
 #   Settings…) instead of Plasma's (Enter Edit Mode, Add Widgets): the
 #   shell's defaults, for users whose config doesn't name one; the update
 #   script sets it for those whose config does.
@@ -265,8 +265,8 @@ RUN set -eux; \
     shell=/usr/share/plasma/shells/org.kde.plasma.desktop/contents; \
     grep -q 'locked = false' "$shell/updates/unlock_widgets.js"; \
     rm "$shell/updates/unlock_widgets.js"; \
-    sed -i '/^\[Panel\]\[ContainmentActions\]$/,/^\[/ s/^RightButton;NoModifier=.*/RightButton;NoModifier=org.quine.taskbarmenu/' "$shell/defaults"; \
-    sed -n '/^\[Panel\]\[ContainmentActions\]$/,/^\[/p' "$shell/defaults" | grep -qx 'RightButton;NoModifier=org.quine.taskbarmenu'; \
+    sed -i '/^\[Panel\]\[ContainmentActions\]$/,/^\[/ s/^RightButton;NoModifier=.*/RightButton;NoModifier=com.quineglobal.taskbarmenu/' "$shell/defaults"; \
+    sed -n '/^\[Panel\]\[ContainmentActions\]$/,/^\[/p' "$shell/defaults" | grep -qx 'RightButton;NoModifier=com.quineglobal.taskbarmenu'; \
     sed -n '/^\[Desktop\]\[ContainmentActions\]$/,/^\[/p' "$shell/defaults" | grep -qx 'RightButton;NoModifier=org.kde.contextmenu'
 
 # Central Package (Bazaar): our name and logo on its Curated page, over

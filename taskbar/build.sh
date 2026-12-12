@@ -30,6 +30,6 @@ cmake --build "$work" -j"$(nproc)"
 DESTDIR=/out cmake --install "$work" --strip
 
 # Both plugins, where Plasma and System Settings look for them.
-ls -l /out/usr/lib64/qt6/plugins/plasma/containmentactions/org.quine.taskbarmenu.so \
+ls -l /out/usr/lib64/qt6/plugins/plasma/containmentactions/com.quineglobal.taskbarmenu.so \
       /out/usr/lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_quine_taskbar.so
 find /out -type f | sort

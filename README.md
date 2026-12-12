@@ -505,7 +505,7 @@ gone. Instead:
   scripting interface on D-Bus (`evaluateScript`), unlocking it for the
   length of one change. `taskbar/` (built by the `Containerfile`'s
   `taskbar-builder` stage): `kcm/` is the page, `menu/` the right-click
-  menu (`org.quine.taskbarmenu`, a containment actions plugin, which
+  menu (`com.quineglobal.taskbarmenu`, a containment actions plugin, which
   replaces Plasma's standard panel menu).
 - **The desktop's right-click menu** loses its greyed-out Enter Edit Mode.
 
