@@ -181,15 +181,13 @@ jobs:
         run: .forgejo/retry-on-network-error.sh task build-image CONTAINER_RUNTIME=podman BASE_IMAGE="$BASE_IMAGE" $ARCH_VARS
 
       - name: Push image
+        # Only the commit's tag: `latest` and the rest are pointed at it once
+        # it's signed ("Tag the signed image").
         env:
           SUFFIX: ${{ matrix.tag-suffix }}
         run: |
-          tags=(latest "$(date -u +%Y%m%d)" "${GITHUB_SHA::12}")
-          [ "$GITHUB_REF_TYPE" != tag ] || tags+=("$GITHUB_REF_NAME")
-          for t in "${tags[@]}"; do
-            podman tag localhost/quine-linux "$IMAGE:$t$SUFFIX"
-            podman push --retry 5 "$IMAGE:$t$SUFFIX"
-          done
+          podman tag localhost/quine-linux "$IMAGE:${GITHUB_SHA::12}$SUFFIX"
+          podman push --retry 5 "$IMAGE:${GITHUB_SHA::12}$SUFFIX"
 
       - name: Sign the image
         # Installed systems check each update's GPG signature (README "Signed
@@ -265,12 +263,37 @@ jobs:
           curl -fsS -o /dev/null "$sig" || { echo "::error::no signature at $sig: installed systems will refuse this build"; exit 1; }
           echo "signature $sig"
 
+      - name: Tag the signed image
+        # `latest` (what installed systems follow), the date, and a release's
+        # tag. Copied within the registry with the digest kept, not pushed
+        # again: a signature is for one digest, and podman pushing the same
+        # image twice can give two (2026-12-11: one layer went up as zstd for
+        # `latest` and gzip for the commit's tag, so `latest` had no signature
+        # and machines refused it). After the signing and the check, so
+        # `latest` never names an image machines would refuse.
+        env:
+          SUFFIX: ${{ matrix.tag-suffix }}
+        run: |
+          set -euo pipefail
+          digest() { skopeo --registries-conf /dev/null inspect --format '{{.Digest}}' "docker://$1"; }
+          signed=$(digest "$IMAGE:${GITHUB_SHA::12}$SUFFIX")
+          tags=("$(date -u +%Y%m%d)")
+          [ "$GITHUB_REF_TYPE" != tag ] || tags+=("$GITHUB_REF_NAME")
+          tags+=(latest)
+          for t in "${tags[@]}"; do
+            skopeo --registries-conf /dev/null copy --preserve-digests --retry-times 5 \
+              "docker://$IMAGE@$signed" "docker://$IMAGE:$t$SUFFIX"
+            got=$(digest "$IMAGE:$t$SUFFIX")
+            [ "$got" = "$signed" ] || { echo "::error::$IMAGE:$t$SUFFIX is $got, not the signed $signed: installed systems will refuse it"; exit 1; }
+            echo "$IMAGE:$t$SUFFIX = $signed"
+          done
+
       - name: Build disk image
         run: .forgejo/retry-on-network-error.sh task build-disk-image CONTAINER_RUNTIME=podman BASE_IMAGE="$BASE_IMAGE" UPDATE_IMAGE="$UPDATE_IMAGE" $ARCH_VARS
 
       - name: Build live ISO
         # Installs UPDATE_IMAGE (quine-linux:latest, or latest-arm64), which
-        # "Push image" just updated. Pulled into the ISO straight from the
+        # "Tag the signed image" just updated. Pulled into the ISO straight from the
         # forge, under this commit's tag (PAYLOAD_PULL): through the
         # registry.quineglobal.com proxy (Hetzner and back) it ran at ~1 MB/s
         # against ~100 MB/s direct, and took most of this step.
