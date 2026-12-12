@@ -1,0 +1,101 @@
+From 58692d5790e93d71e6f963040bf3af636f13a2c2 Mon Sep 17 00:00:00 2001
+From: Artem Grinev <agrinev98@gmail.com>
+Date: Sat, 7 Nov 2026 14:30:55 +0100
+Subject: [PATCH 2/2] use ColorizeAdwaita option
+
+(cherry picked from commit ffdc82a4de9cd8b252c8743ecf63e056073ed3ae)
+---
+ kded/configvalueprovider.cpp |  5 +++++
+ kded/configvalueprovider.h   |  1 +
+ kded/gtkconfig.cpp           | 11 +++++++----
+ kded/gtkconfig.h             |  2 +-
+ 4 files changed, 14 insertions(+), 5 deletions(-)
+
+diff --git a/kded/configvalueprovider.cpp b/kded/configvalueprovider.cpp
+index 9c73f9a..45395d8 100644
+--- a/kded/configvalueprovider.cpp
++++ b/kded/configvalueprovider.cpp
+@@ -507,6 +507,11 @@ qreal ConfigValueProvider::frameContrast() const
+     return KColorScheme::frameContrast();
+ }
+ 
++bool ConfigValueProvider::colorizeAdwaitaApps() const
++{
++    return kdeglobalsConfig->group(QStringLiteral("KDE")).readEntry(QStringLiteral("ColorizeAdwaita"), false);
++}
++
+ double ConfigValueProvider::x11GlobalScaleFactor() const
+ {
+     double scaleFactor;
+diff --git a/kded/configvalueprovider.h b/kded/configvalueprovider.h
+index c111d6e..c6ca4ab 100644
+--- a/kded/configvalueprovider.h
++++ b/kded/configvalueprovider.h
+@@ -37,6 +37,7 @@ public:
+     int cursorBlinkRate() const;
+     QMap<QString, QColor> colors() const;
+     qreal frameContrast() const;
++    bool colorizeAdwaitaApps() const;
+ 
+     // The global scale factor, as X11 doesn't support mixed-DPI
+     // setups. It's useful both for Plasma/X11 sessions and for
+diff --git a/kded/gtkconfig.cpp b/kded/gtkconfig.cpp
+index da61647..6021562 100644
+--- a/kded/gtkconfig.cpp
++++ b/kded/gtkconfig.cpp
+@@ -141,7 +141,7 @@ void GtkConfig::setGtkTheme(const QString &themeName) const
+ 
+     // Window decorations are part of the theme, in case of Breeze we inject custom ones from KWin
+     setWindowDecorationsAppearance();
+-    setAdwaitaColors();
++    setColorizeAdwaita();
+ }
+ 
+ QString GtkConfig::gtkTheme() const
+@@ -310,9 +310,9 @@ void GtkConfig::setWindowDecorationsAppearance() const
+     }
+ }
+ 
+-void GtkConfig::setAdwaitaColors() const
++void GtkConfig::setColorizeAdwaita() const
+ {
+-    if (gtkTheme() == QStringLiteral("Breeze")) {
++    if (configValueProvider->colorizeAdwaitaApps()) {
+         CustomCssEditor::enableAdwaitaColors();
+     } else {
+         CustomCssEditor::disableAdwaitaColors();
+@@ -389,7 +389,7 @@ void GtkConfig::applyAllSettings() const
+     setDarkThemePreference();
+     setWindowDecorationsAppearance();
+     setWindowDecorationsButtonsOrder();
+-    setAdwaitaColors();
++    setColorizeAdwaita();
+     setEnableAnimations();
+     setGlobalScale();
+     setTextScale();
+@@ -423,6 +423,9 @@ void GtkConfig::onKdeglobalsSettingsChange(const KConfigGroup &group, const QByt
+         if (names.contains(QByteArrayLiteral("CursorBlinkRate"))) {
+             setCursorBlinkRate();
+         }
++        if (names.contains(QByteArrayLiteral("ColorizeAdwaita"))) {
++            setColorizeAdwaita();
++        }
+     } else if (group.name() == QStringLiteral("Icons")) {
+         if (names.contains(QByteArrayLiteral("Theme"))) {
+             setIconTheme();
+diff --git a/kded/gtkconfig.h b/kded/gtkconfig.h
+index d4ef78b..a23f5fe 100644
+--- a/kded/gtkconfig.h
++++ b/kded/gtkconfig.h
+@@ -40,7 +40,7 @@ public:
+     void setDarkThemePreference() const;
+     void setWindowDecorationsAppearance() const;
+     void setWindowDecorationsButtonsOrder() const;
+-    void setAdwaitaColors() const;
++    void setColorizeAdwaita() const;
+     void setEnableAnimations() const;
+     void setGlobalScale() const;
+     void setTextScale() const;
+-- 
+2.50.1 (Apple Git-155)
+

@@ -316,8 +316,11 @@ and replaces the banner's Aurora logo (loaded from getaurora.dev) with ours,
 `overlay/etc/bazaar/quine-logo.png`.
 
 It takes Plasma's colours: `overlay/etc/xdg/kdeglobals` turns on
-`ColorizeAdwaita` (from the Plasma after 6.8; does nothing before), and our
-Flatpak may read `~/.config/gtk-4.0`, where Plasma writes them.
+`ColorizeAdwaita`, and our Flatpak may read `~/.config/gtk-4.0`, where
+Plasma writes them. That setting is new in Plasma's master, so until a
+release has it, kde-gtk-config is Fedora's rebuilt with upstream's two
+commits (`kde-gtk-config/*.patch`, built by `xdg-desktop-portal/build.sh`).
+Drop them once Plasma ships them: the build fails when they stop applying.
 
 ### System Update: `quine-update`
 

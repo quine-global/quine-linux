@@ -14,11 +14,13 @@
 # - 0002: ours: a failed TrashFile returns a D-Bus error saying why, instead
 #   of a bare 0, so apps can show the reason.
 # Drop 0001 once Fedora ships a release with it.
+#
+# Another package, the same way: build.sh <package> <patch dir>
+# (kde-gtk-config-builder in the Containerfile). A `files` file in the
+# patch dir lists what the patches add, for the spec's first %files.
 set -euo pipefail
-here=$(cd "$(dirname "$0")" && pwd)
-pkg=xdg-desktop-portal
-# What goes into the image: the binary packages the image already has.
-keep=(xdg-desktop-portal)
+pkg=${1:-xdg-desktop-portal}
+here=${2:-$(cd "$(dirname "$0")" && pwd)}
 
 dnf install -y --setopt=install_weak_deps=False rpm-build patch
 dist="$(rpm -E '%{dist}').quine"
@@ -31,6 +33,9 @@ cd "$top"
 # As kwin/build.sh: the source repos only carry each package's newest build,
 # and Koji keeps every one.
 srpm="$pkg-$nvr.src.rpm"
+# What goes into the image: the binary packages the image already has from it.
+mapfile -t keep < <(rpm -qa --qf '%{NAME} %{SOURCERPM}\n' | awk -v s="$srpm" '$2 == s { print $1 }')
+[ "${#keep[@]}" -gt 0 ] || { echo "nothing installed comes from $srpm" >&2; exit 1; }
 dnf download --source --enablerepo=fedora-source,updates-source "$pkg-$nvr" || true
 if [ ! -s "$srpm" ]; then
   url="https://kojipkgs.fedoraproject.org/packages/$pkg/$V/${nvr#"$V"-}/src/$srpm"
@@ -54,6 +59,12 @@ done
 sed -i "0,/^Source0:/{/^Source0:/a $lines
 }" "$spec"
 grep -c '^Patch90[0-9][0-9]: quine-' "$spec" | grep -qx "$(ls "$here"/*.patch | wc -l)"
+
+if [ -f "$here/files" ]; then
+  grep -q '^%files' "$spec"
+  sed -i "0,/^%files/{/^%files/r $here/files
+}" "$spec"
+fi
 
 dnf builddep -y --setopt=install_weak_deps=False "$spec"
 rpmbuild -bb --define "_topdir $top" --define "dist $dist" \

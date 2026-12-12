@@ -64,6 +64,10 @@ other apps. This file is what you'd otherwise rediscover the hard way.
   sandboxed apps can trash files whatever the trash folder's mode, and hear
   why when they can't (README "The Trash portal"). Drop `0001` once Fedora
   ships an xdg-desktop-portal release with upstream's #2088.
+- **kde-gtk-config** is Fedora's, rebuilt with `kde-gtk-config/*.patch`
+  (upstream master's libadwaita colours, `ColorizeAdwaita`, on in
+  `overlay/etc/xdg/kdeglobals`) by `xdg-desktop-portal/build.sh`, so
+  Central Package takes Plasma's colours. Drop it once Plasma ships them.
 - **Our apps** (layer-wizard, dnf-package-store, swap-watchdog) come from the
   forge's `quine` RPM group, built by each app's own CI; a fix to one reaches
   the image on the next build. KeyMaker, Quple and our forks of Central

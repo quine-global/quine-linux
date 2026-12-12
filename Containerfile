@@ -149,6 +149,15 @@ FROM updated AS xdg-desktop-portal-builder
 COPY xdg-desktop-portal/ /tmp/xdg-desktop-portal/
 RUN /tmp/xdg-desktop-portal/build.sh
 
+# --- Rebuilds kde-gtk-config with upstream's libadwaita colours
+# (kde-gtk-config/*.patch, from its master; README "Central Package"), the
+# same way, with xdg-desktop-portal's script. Drop once Plasma ships them.
+FROM updated AS kde-gtk-config-builder
+
+COPY xdg-desktop-portal/build.sh /tmp/rebuild.sh
+COPY kde-gtk-config/ /tmp/kde-gtk-config/
+RUN /tmp/rebuild.sh kde-gtk-config /tmp/kde-gtk-config
+
 # --- Python packages for our scripts (quine-app-updates), with uv. ---
 # python/pyproject.toml lists them and python/uv.lock pins each version and
 # its sdist's hash (`uv sync --frozen` refuses anything else). They go into
@@ -376,6 +385,13 @@ COPY --from=xdg-desktop-portal-builder /out/ /tmp/xdg-desktop-portal-rpms/
 RUN dnf install -y /tmp/xdg-desktop-portal-rpms/*.rpm && \
     rpm -q xdg-desktop-portal | tee /dev/stderr | grep -q '\.quine\.' && \
     rm -rf /tmp/xdg-desktop-portal-rpms
+
+# kde-gtk-config with libadwaita colours (kde-gtk-config-builder, above).
+COPY --from=kde-gtk-config-builder /out/ /tmp/kde-gtk-config-rpms/
+RUN dnf install -y /tmp/kde-gtk-config-rpms/*.rpm && \
+    rpm -q kde-gtk-config | tee /dev/stderr | grep -q '\.quine\.' && \
+    test -f /usr/share/themes/Breeze/adwaita_colors.css && \
+    rm -rf /tmp/kde-gtk-config-rpms
 
 # Updates are signed (README "Signed images"): images from the name installed
 # systems update from must carry a GPG signature by the "Quine Global

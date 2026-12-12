@@ -1,0 +1,264 @@
+From 2998314437fa4906bbcbec3763c58d5b47c7e475 Mon Sep 17 00:00:00 2001
+From: Kylie C <kyliepc@proton.me>
+Date: Wed, 4 Nov 2026 23:01:37 -0500
+Subject: [PATCH 1/2] theme libadwaita colours.
+
+(cherry picked from commit cacfb400778c8c0fd58f9f5a0b478e72ba7d9601)
+---
+ kded/config_editor/custom_css.cpp  | 48 ++++++++++++++-----------
+ kded/config_editor/custom_css.h    |  5 +++
+ kded/gtkconfig.cpp                 | 11 ++++++
+ kded/gtkconfig.h                   |  1 +
+ kded/scss/CMakeLists.txt           |  9 ++---
+ kded/scss/adwaita_colors.scss      | 58 ++++++++++++++++++++++++++++++
+ kded/scss/build_decorations_css.sh |  2 ++
+ 7 files changed, 110 insertions(+), 24 deletions(-)
+ create mode 100644 kded/scss/adwaita_colors.scss
+
+diff --git a/kded/config_editor/custom_css.cpp b/kded/config_editor/custom_css.cpp
+index eea00e3..fca678d 100644
+--- a/kded/config_editor/custom_css.cpp
++++ b/kded/config_editor/custom_css.cpp
+@@ -50,29 +50,21 @@ void addWindowDecorationsCssFile()
+     }
+ }
+ 
+-void addImportStatementsToGtkCssUserFile()
++void setImportStatement(int gtkVersion, const QByteArray &statement, bool enabled)
+ {
+-    for (auto gtkVersion : Utils::s_gtkVersions) {
+-        auto gtkCssPath = Utils::configDirPath(gtkVersion) + QStringLiteral("/gtk.css");
+-        QFile gtkCss(gtkCssPath);
+-
+-        if (gtkCss.open(QIODevice::ReadWrite)) {
+-            QByteArray gtkCssContents = gtkCss.readAll().trimmed();
++    QFile gtkCss(Utils::configDirPath(gtkVersion) + QStringLiteral("/gtk.css"));
+ 
+-            static const QList<QByteArray> importStatements{
+-                QByteArrayLiteral("\n@import 'colors.css';"),
+-            };
+-
+-            for (const auto &statement : importStatements) {
+-                if (!gtkCssContents.contains(statement.trimmed())) {
+-                    gtkCssContents.append(statement);
+-                }
+-            }
++    if (gtkCss.open(QIODevice::ReadWrite)) {
++        QByteArray gtkCssContents = gtkCss.readAll();
+ 
+-            gtkCss.remove();
+-            gtkCss.open(QIODevice::WriteOnly | QIODevice::Text);
+-            gtkCss.write(gtkCssContents);
++        if (!enabled) {
++            gtkCssContents.replace('\n' + statement, QByteArray()).replace(statement, QByteArray());
++        } else if (!gtkCssContents.contains(statement)) {
++            gtkCssContents.append('\n' + statement);
+         }
++
++        gtkCss.resize(0);
++        gtkCss.write(gtkCssContents);
+     }
+ }
+ 
+@@ -118,7 +110,9 @@ void addGtkModule(const QString &moduleName)
+ 
+ void setColors(const QMap<QString, QColor> &colorsDefinitions)
+ {
+-    addImportStatementsToGtkCssUserFile();
++    for (auto gtkVersion : Utils::s_gtkVersions) {
++        setImportStatement(gtkVersion, QByteArrayLiteral("@import 'colors.css';"), true);
++    }
+     modifyColorsCssFile(colorsDefinitions);
+     // addGtkModule is called in GtkConfig::setColors
+ }
+@@ -135,4 +129,18 @@ void disableCustomClientSideDecorations()
+     removeWindowDecorationsCSS();
+ }
+ 
++void enableAdwaitaColors()
++{
++    const QString destination = Utils::configDirPath(4) + QStringLiteral("/adwaita_colors.css");
++    QFile::remove(destination);
++    QFile::copy(QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("/themes/Breeze/adwaita_colors.css")), destination);
++    setImportStatement(4, QByteArrayLiteral("@import 'adwaita_colors.css';"), true);
++}
++
++void disableAdwaitaColors()
++{
++    QFile::remove(Utils::configDirPath(4) + QStringLiteral("/adwaita_colors.css"));
++    setImportStatement(4, QByteArrayLiteral("@import 'adwaita_colors.css';"), false);
++}
++
+ }
+diff --git a/kded/config_editor/custom_css.h b/kded/config_editor/custom_css.h
+index 277f98b..144baa1 100644
+--- a/kded/config_editor/custom_css.h
++++ b/kded/config_editor/custom_css.h
+@@ -21,4 +21,9 @@ void setColors(const QMap<QString, QColor> &colorsDefinitions);
+ void setCustomClientSideDecorations(const QStringList &windowDecorationsButtonsImages);
+ void disableCustomClientSideDecorations();
+ 
++/**
++ * Makes libadwaita use the Breeze colors defined in colors.css. GTK 4 only.
++ */
++void enableAdwaitaColors();
++void disableAdwaitaColors();
+ }
+diff --git a/kded/gtkconfig.cpp b/kded/gtkconfig.cpp
+index 6eab0d2..da61647 100644
+--- a/kded/gtkconfig.cpp
++++ b/kded/gtkconfig.cpp
+@@ -141,6 +141,7 @@ void GtkConfig::setGtkTheme(const QString &themeName) const
+ 
+     // Window decorations are part of the theme, in case of Breeze we inject custom ones from KWin
+     setWindowDecorationsAppearance();
++    setAdwaitaColors();
+ }
+ 
+ QString GtkConfig::gtkTheme() const
+@@ -309,6 +310,15 @@ void GtkConfig::setWindowDecorationsAppearance() const
+     }
+ }
+ 
++void GtkConfig::setAdwaitaColors() const
++{
++    if (gtkTheme() == QStringLiteral("Breeze")) {
++        CustomCssEditor::enableAdwaitaColors();
++    } else {
++        CustomCssEditor::disableAdwaitaColors();
++    }
++}
++
+ void GtkConfig::setWindowDecorationsButtonsOrder() const
+ {
+     const QString windowDecorationsButtonOrder = configValueProvider->windowDecorationsButtonsOrder();
+@@ -379,6 +389,7 @@ void GtkConfig::applyAllSettings() const
+     setDarkThemePreference();
+     setWindowDecorationsAppearance();
+     setWindowDecorationsButtonsOrder();
++    setAdwaitaColors();
+     setEnableAnimations();
+     setGlobalScale();
+     setTextScale();
+diff --git a/kded/gtkconfig.h b/kded/gtkconfig.h
+index fefe56a..d4ef78b 100644
+--- a/kded/gtkconfig.h
++++ b/kded/gtkconfig.h
+@@ -40,6 +40,7 @@ public:
+     void setDarkThemePreference() const;
+     void setWindowDecorationsAppearance() const;
+     void setWindowDecorationsButtonsOrder() const;
++    void setAdwaitaColors() const;
+     void setEnableAnimations() const;
+     void setGlobalScale() const;
+     void setTextScale() const;
+diff --git a/kded/scss/CMakeLists.txt b/kded/scss/CMakeLists.txt
+index 8452f24..db350f2 100644
+--- a/kded/scss/CMakeLists.txt
++++ b/kded/scss/CMakeLists.txt
+@@ -1,15 +1,16 @@
+-set(SOURCES "window_decorations.scss" "build_decorations_css.sh")
++set(SOURCES "window_decorations.scss" "adwaita_colors.scss" "build_decorations_css.sh")
+ set(DECORATIONS_CSS_PATH "${PROJECT_BINARY_DIR}/kded/scss")
++set(CSS_OUTPUT "${DECORATIONS_CSS_PATH}/window_decorations.css" "${DECORATIONS_CSS_PATH}/adwaita_colors.css")
+ 
+ add_custom_command(
+-    OUTPUT "${DECORATIONS_CSS_PATH}/window_decorations.css"
++    OUTPUT ${CSS_OUTPUT}
+     DEPENDS ${SOURCES}
+     COMMAND ./build_decorations_css.sh "${DECORATIONS_CSS_PATH}"
+     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/kded/scss"
+ )
+-add_custom_target(BreezeGTKWindowDecorationsCSS ALL DEPENDS "${DECORATIONS_CSS_PATH}/window_decorations.css")
++add_custom_target(BreezeGTKWindowDecorationsCSS ALL DEPENDS ${CSS_OUTPUT})
+ 
+ install(
+-    FILES "${DECORATIONS_CSS_PATH}/window_decorations.css"
++    FILES ${CSS_OUTPUT}
+     DESTINATION "${KDE_INSTALL_FULL_DATAROOTDIR}/themes/Breeze"
+ )
+diff --git a/kded/scss/adwaita_colors.scss b/kded/scss/adwaita_colors.scss
+new file mode 100644
+index 0000000..4bf130a
+--- /dev/null
++++ b/kded/scss/adwaita_colors.scss
+@@ -0,0 +1,58 @@
++// SPDX-FileCopyrightText: 2026 Kylie C <kyliepc@proton.me>
++// SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
++
++@each $s in view, sidebar, secondary_sidebar {
++  @define-color #{$s}_bg_color @content_view_bg_breeze;
++  @define-color #{$s}_fg_color @theme_fg_color_breeze;
++}
++@each $s in sidebar, secondary_sidebar {
++  @define-color #{$s}_shade_color    rgba(0,0,0,0.08);
++  @define-color #{$s}_backdrop_color @content_view_bg_breeze;
++}
++@each $s in card, thumbnail, dialog, popover {
++  @define-color #{$s}_bg_color @theme_base_color_breeze;
++  @define-color #{$s}_fg_color @theme_fg_color_breeze;
++}
++
++$semantic: ( destructive: ("@error_color_breeze", "@error_color_backdrop_breeze"),
++        warning: ("@warning_color_breeze", "@warning_color_backdrop_breeze"),
++        success: ("@success_color_breeze", "@success_color_backdrop_breeze"),
++        error: ("@error_color_breeze", "@error_color_backdrop_breeze"));
++@each $role, $pair in $semantic {
++  @define-color #{$role}_color    #{nth($pair,1)};
++  @define-color #{$role}_bg_color #{nth($pair,2)};
++  @define-color #{$role}_fg_color rgba(0,0,0,1);
++}
++
++@define-color borders @borders_breeze;
++@define-color window_bg_color @theme_bg_color_breeze;
++@define-color window_fg_color @theme_fg_color_breeze;
++@define-color headerbar_bg_color @theme_header_background_breeze;
++@define-color headerbar_fg_color @theme_header_foreground_breeze;
++@define-color headerbar_border_color @borders;
++@define-color headerbar_backdrop_color @theme_header_background_breeze;
++@define-color shade_color rgba(0,0,0,0.12);
++@define-color scrollbar_outline_color @theme_bg_color_breeze;
++@define-color accent_color @theme_button_decoration_focus_breeze;
++@define-color accent_bg_color @theme_button_decoration_focus_breeze;
++@define-color accent_fg_color rgba(0,0,0,1);
++
++:root {
++  --borders: @borders;
++  --sidebar-border-color: color-mix(in srgb, var(--borders) 30%, transparent);
++  --card-shade-color: color-mix(in srgb, var(--borders) 30%, transparent);
++  --accent-bg-color: @accent_color;
++  --headerbar-bg-color: @headerbar_bg_color;
++  --headerbar-fg-color: @headerbar_fg_color;
++  --active-toggle-bg-color: @theme_selected_bg_color_breeze;
++  --active-toggle-fg-color: @theme_selected_fg_color_breeze;
++  --overview-bg-color: @theme_base_color_breeze;
++  --overview-fg-color: @theme_fg_color_breeze;
++}
++
++toast {
++  background: #{"@tooltip_background_breeze"};
++  color: #{"@tooltip_text_breeze"};
++  border: 1px solid #{"@tooltip_border_breeze"};
++}
++toolbarview > box > box:last-child > headerbar { background: none; }
+\ No newline at end of file
+diff --git a/kded/scss/build_decorations_css.sh b/kded/scss/build_decorations_css.sh
+index f645436..9eed2d1 100755
+--- a/kded/scss/build_decorations_css.sh
++++ b/kded/scss/build_decorations_css.sh
+@@ -20,10 +20,12 @@ build_and_install_decorations_css() {
+ 
+   # Build
+   build_sass "window_decorations.scss" "${BUILD_DIR}/window_decorations.css"
++  build_sass "adwaita_colors.scss"     "${BUILD_DIR}/adwaita_colors.css"
+ 
+   # Install
+   mkdir -p "${INSTALL_DIR}"
+   mv -f "${BUILD_DIR}/window_decorations.css" "${INSTALL_DIR}"
++  mv -f "${BUILD_DIR}/adwaita_colors.css"     "${INSTALL_DIR}"
+ }
+ 
+ build_and_install_decorations_css "$1"
+-- 
+2.50.1 (Apple Git-155)
+
