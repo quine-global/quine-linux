@@ -21,11 +21,16 @@ name: Release
 # `dry_run` says what it would tag, and tags nothing. It tags main's newest
 # commit not marked [skip ci]: Forgejo wouldn't build a tag on one.
 #
+# Every 6 hours it also runs by itself: the next patch release (no label),
+# unless main's newest commit is already released (IF_UNRELEASED).
+#
 # Secret: RELEASE_TOKEN, a Forgejo token with write:repository on this repo,
 # for the push. Not the automatic token: a tag pushed with that doesn't
 # start iso.yml.
 
 on:
+  schedule:
+    - cron: '0 */6 * * *'
   workflow_dispatch:
     inputs:
       bump:
@@ -63,9 +68,10 @@ jobs:
 
       - name: Tag the next release and push the tag
         env:
-          BUMP: ${{ inputs.bump }}
-          PRE: ${{ inputs.pre }}
+          BUMP: ${{ inputs.bump || 'patch' }}
+          PRE: ${{ inputs.pre || 'none' }}
           VERSION: ${{ inputs.version }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          IF_UNRELEASED: ${{ github.event_name == 'schedule' }}
           HAS_TOKEN: ${{ secrets.RELEASE_TOKEN != '' }}
         run: .forgejo/release-tag.sh

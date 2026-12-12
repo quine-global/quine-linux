@@ -9,6 +9,7 @@
 #   PRE      prerelease label: alpha | beta | rc | none
 #   VERSION  exact version instead (1.0.0 or 1.0.0-rc.1, no v); optional
 #   DRY_RUN  true: only say what it would tag
+#   IF_UNRELEASED true: do nothing if that commit already has a v* tag
 #   HAS_TOKEN true when the push uses RELEASE_TOKEN (a tag pushed with the
 #            automatic token doesn't start iso.yml)
 #
@@ -19,7 +20,7 @@
 # is the same either way.
 set -euo pipefail
 
-: "${BUMP:?}" "${PRE:=none}" "${VERSION:=}" "${DRY_RUN:=false}" "${HAS_TOKEN:=false}"
+: "${BUMP:?}" "${PRE:=none}" "${VERSION:=}" "${DRY_RUN:=false}" "${IF_UNRELEASED:=false}" "${HAS_TOKEN:=false}"
 
 git fetch --force --tags origin
 # Newest v* tag in semver order: versionsort.suffix=- puts v0.1.0-alpha.2
@@ -90,6 +91,10 @@ while read -r sha; do
   fi
 done < <(git rev-list --first-parent HEAD)
 [ -n "$commit" ] || { echo "::error::every commit on main is marked [skip ci]"; exit 1; }
+if [ "$IF_UNRELEASED" = true ] && released=$(git tag -l 'v*' --points-at "$commit" | head -1) && [ -n "$released" ]; then
+  echo "$(git log -1 --format=%h "$commit") is already released as $released: nothing to do"
+  exit 0
+fi
 if [ "$commit" != "$(git rev-parse HEAD)" ]; then
   echo "main's newest commits are marked [skip ci]; tagging the last one that isn't"
 fi
