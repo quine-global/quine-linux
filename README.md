@@ -315,6 +315,10 @@ Containerfile renames its "Aurora Recommends" section to "Quine Recommends"
 and replaces the banner's Aurora logo (loaded from getaurora.dev) with ours,
 `overlay/etc/bazaar/quine-logo.png`.
 
+It takes Plasma's colours: `overlay/etc/xdg/kdeglobals` turns on
+`ColorizeAdwaita` (from the Plasma after 6.8; does nothing before), and our
+Flatpak may read `~/.config/gtk-4.0`, where Plasma writes them.
+
 ### System Update: `quine-update`
 
 System Update (the one way to update), the status Kickoff's update bar

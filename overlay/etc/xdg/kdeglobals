@@ -1,0 +1,3 @@
+# Plasma colours libadwaita apps (Central Package and the rest) to match.
+[KDE]
+ColorizeAdwaita=true
