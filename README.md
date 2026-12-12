@@ -271,11 +271,12 @@ Its README explains how it works, how to preview it and how to test it.
 
 ### The taskbar's pinned apps
 
-Falkon is pinned after the browser. For new users, the Containerfile adds it
-to Aurora's panel layout. Users who already have a panel get it once from a
-Plasma update script
-(`overlay/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/91-quine-pin-falkon.js`),
-so if they unpin it, it stays unpinned.
+Falkon is pinned where Aurora pins the default browser (Firefox, which stays
+installed, just not pinned). For new users, the Containerfile changes Aurora's
+panel layout. Users who already have a panel get the same once from Plasma
+update scripts (`overlay/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/`:
+`91-quine-pin-falkon.js` pins Falkon, `92-quine-unpin-browser.js` unpins the
+browser), so what they pin or unpin afterwards stays.
 
 ### Wallpapers
 
@@ -372,7 +373,8 @@ than here. Our changes:
   (or the user's) was created.
 - No Places tab (Computer, History, Frequently Used), so no tab bar: the
   footer is just the leave buttons. Home already shows recent and frequent
-  apps, and Dolphin is where places are.
+  apps, and Dolphin is where places are. The category sidebar, which took
+  its width from that tab bar, is sized for its longest category name.
 
 ### The menu tree
 

@@ -234,15 +234,17 @@ RUN set -eux; \
     sed -i '/^\[Desktop Entry\]/a NoDisplay=true' "$f"; \
     grep -q '^NoDisplay=true' "$f"
 
-# Falkon on the taskbar: pinned after the browser in Aurora's panel layout
-# (both of its look-and-feel themes), for new users. Users who already have
-# a panel get it from a Plasma update script
-# (overlay/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/91-quine-pin-falkon.js).
+# Falkon on the taskbar in place of the default browser (Firefox) in Aurora's
+# panel layout (both of its look-and-feel themes), for new users. Users who
+# already have a panel get the same from Plasma update scripts
+# (overlay/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/:
+# 91-quine-pin-falkon.js, 92-quine-unpin-browser.js).
 RUN set -eux; \
     for f in /usr/share/plasma/look-and-feel/dev.getaurora.*/contents/layouts/org.kde.plasma.desktop-layout.js; do \
       grep -q '"preferred://browser",' "$f"; \
-      sed -i 's|^\( *\)"preferred://browser",$|&\n\1"applications:org.kde.falkon.desktop",|' "$f"; \
+      sed -i 's|"preferred://browser",$|"applications:org.kde.falkon.desktop",|' "$f"; \
       grep -q '"applications:org.kde.falkon.desktop",' "$f"; \
+      ! grep -q 'preferred://browser' "$f" || exit 1; \
     done
 
 # Elarun on new desktops, over Aurora's (login screen: overlay/usr/lib/plasmalogin).
