@@ -23,6 +23,7 @@ Independent of the system's own updates: nothing here runs on a schedule.
 
 import configparser
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -148,21 +149,49 @@ def is_running(app_id):
 
 
 class Progress:
-    """kdialog's busy bar with a Skip button; nothing without a display."""
+    """kdialog's progress window with a Skip button: a headline, a status
+    line under it, and the bar (busy until there's a percentage); nothing
+    without a display."""
 
-    def __init__(self, title, text):
+    INTERFACE = "org.kde.kdialog.ProgressDialog"
+
+    def __init__(self, title, headline, status):
         self.ref = None
+        self.headline = headline
+        self.shown = None  # (status, percent) on screen
         if not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")) or not shutil.which("kdialog"):
             return
-        out = run("kdialog", "--title", title, "--progressbar", text, "0").stdout.split()
+        out = run("kdialog", "--title", title, "--progressbar", self.label(status), "0").stdout.split()
         if len(out) == 2:
             self.ref = out
             self.call("showCancelButton", "b", "true")
+            self.shown = (status, None)
+
+    def label(self, status):
+        return f"{self.headline}\n{status}" if status else self.headline
 
     def call(self, method, *signature_and_args):
         if self.ref:
             service, path = self.ref
-            return run("busctl", "--user", "call", service, path, "org.kde.kdialog.ProgressDialog", method, *signature_and_args)
+            return run("busctl", "--user", "call", service, path, self.INTERFACE, method, *signature_and_args)
+
+    def set_property(self, name, signature, value):
+        if self.ref:
+            service, path = self.ref
+            run("busctl", "--user", "set-property", service, path, self.INTERFACE, name, signature, value)
+
+    def update(self, status, percent):
+        """Only what changed: each change is a busctl call."""
+        if not self.ref or self.shown == (status, percent):
+            return
+        old_status, old_percent = self.shown
+        if status != old_status:
+            self.call("setLabelText", "s", self.label(status))
+        if percent is not None and percent != old_percent:
+            if old_percent is None:
+                self.set_property("maximum", "i", "100")  # from busy to a real bar
+            self.set_property("value", "i", str(percent))
+        self.shown = (status, percent)
 
     def cancelled(self):
         out = self.call("wasCancelled")
@@ -170,6 +199,40 @@ class Progress:
 
     def close(self):
         self.call("close")
+
+
+# What `flatpak update` writes when its output isn't a terminal: a table of
+# what it'll do ("< 80.0 MB" is a download size), then a line each time the
+# progress changes ("Updating 1/2…   45%  1.2 MB/s"; no "1/2" for one
+# step), then "Updates complete." Messages start with "Warning:", "error:".
+SIZE = re.compile(r"<\s*([\d.,]+\s*\S*B)\s*$")
+STEP = re.compile(r"(\d+)/(\d+)…")
+PERCENT = re.compile(r"(\d+)%\s*(.*)$")
+MESSAGE = re.compile(r"^(warning|error|info):", re.IGNORECASE)
+
+
+def update_status(output):
+    """(status line, percent or None) from flatpak update's output so far."""
+    lines = [line.strip() for line in re.split(r"[\r\n]", output) if line.strip()]
+    sizes = [m.group(1).replace("\xa0", " ") for line in lines if "\t" in line and (m := SIZE.search(line))]
+    status, percent = "Starting…", None
+    for line in lines:
+        if MESSAGE.match(line):
+            status = line
+        elif m := PERCENT.search(line):
+            percent = min(int(m.group(1)), 100)
+            parts = []
+            if step := STEP.search(line):
+                parts.append(f"Step {step.group(1)} of {step.group(2)}")
+            parts.append(f"{percent}% done")
+            if speed := m.group(2).strip():
+                parts.append(speed)
+            status = " · ".join(parts)
+        elif line.startswith(("Updates complete", "Changes complete")):
+            status, percent = "Done, opening…", 100
+    if sizes:
+        status += f"\nDownload: up to {' + '.join(sizes)}"
+    return status, percent
 
 
 def ask(title, text, yes, no):
@@ -220,21 +283,26 @@ def update_before_launch(app_id):
     ):
         return
 
-    progress = Progress(name, f"Updating {name}…")
+    progress = Progress(name, f"Updating {name}…", "Starting…")
     # -y, not --noninteractive: if the update needs something that takes an
     # admin (a new runtime in the system installation), polkit can still ask.
     # Output to a file: a pipe nobody reads until the end could fill and stall it.
-    with tempfile.TemporaryFile("w+") as log:
+    # Read back with pread: flatpak shares the file's offset, so seeking it
+    # here would move where flatpak writes.
+    with tempfile.TemporaryFile("w+b") as log:
         update = subprocess.Popen(["flatpak", "update", where, "-y", app_id], stdout=log, stderr=subprocess.STDOUT)
+        read = b""
         while update.poll() is None:
             if progress.cancelled():
                 update.terminate()
                 update.wait()
                 break
+            read += os.pread(log.fileno(), 1 << 16, len(read))
+            progress.update(*update_status(read.decode(errors="replace")))
             time.sleep(0.3)
         progress.close()
         log.seek(0)
-        output = log.read().strip().splitlines()
+        output = log.read().decode(errors="replace").strip().splitlines()
     if update.returncode not in (0, -15):
         notify(f"Couldn't update {name}", (output[-1] if output else "flatpak update failed") + "\nOpening the installed version.")
 
