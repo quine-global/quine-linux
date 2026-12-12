@@ -309,6 +309,11 @@ has Flathub's moves to ours the next time the network comes up:
 `quine-flatpak-preinstall.service`, reinstalls it from the `quine` remote
 (the app's data stays; it only does so once ours is published).
 
+Where an app is on both our repo and Flathub (Falkon, KeyMaker, Remmina),
+Central Package shows and installs ours: our fork scores the `quine`
+remote's copy above Flathub's. Remmina isn't preinstalled; ours is built
+by quine-global/remmina from Flathub's manifest.
+
 Its Curated page comes from `/etc/bazaar/curated.yaml`, which Aurora's common
 layer ships and Bazaar reads from the host (`/run/host/etc/bazaar`). The
 Containerfile renames its "Aurora Recommends" section to "Quine Recommends"

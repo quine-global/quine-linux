@@ -16,6 +16,7 @@ apps=(
   io.github.kolunmi.Bazaar # Central Package (quine-global/bazaar)
   io.github.tobagin.keysmith # KeyMaker (quine-global/keymaker)
   org.kde.falkon # Falkon (quine-global/falkon)
+  org.remmina.Remmina # Remmina (quine-global/remmina)
 )
 
 for app in "${apps[@]}"; do

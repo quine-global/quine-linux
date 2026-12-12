@@ -35,6 +35,7 @@ outside download comes from one of these.
 | Quintodrome, macOS | Homebrew cask `quintodrome` or the zip | Sparkle, from the tap's `quintodrome-*.xml` appcasts; downloads from the forge's public release path |
 | KeyMaker | `flatpak.quineglobal.com` (preinstalled), built by quine-global/keymaker's `flatpak.yml` | When opened, like every Flatpak |
 | Falkon | `flatpak.quineglobal.com` (preinstalled, `org.kde.falkon`; machines with Flathub's are moved to it), built by quine-global/falkon's `flatpak.yml` from `master` (upstream plus our changes) | When opened, like every Flatpak |
+| Remmina | `flatpak.quineglobal.com` (`org.remmina.Remmina`, not preinstalled; Central Package offers ours over Flathub's, and machines with Flathub's are moved to it), built by quine-global/remmina's `flatpak.yml` from `quine-v<version>` (an upstream release plus our changes) | When opened, like every Flatpak |
 | Central Package (Bazaar) | `flatpak.quineglobal.com` (preinstalled; machines with Flathub's are moved to it, README "Central Package"), built by quine-global/bazaar's `flatpak.yml` from `main` | When opened, like every Flatpak |
 | Quple, Linux | `flatpak.quineglobal.com` (preinstalled), `com.quineglobal.Quple`, built by quine-global/quple's `flatpak.yml`; calls open in the browser | When opened, like every Flatpak |
 | Quple, macOS | Homebrew cask `quple` or the dmg | Sparkle, from the tap's `quple-*.xml` appcasts |
