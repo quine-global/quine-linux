@@ -276,6 +276,11 @@ Plasma update script
 (`overlay/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/91-quine-pin-falkon.js`),
 so if they unpin it, it stays unpinned.
 
+### Wallpapers
+
+New desktops get Plasma's Elarun (Containerfile); the login screen gets Nexus
+(`overlay/usr/lib/plasmalogin/plasmalogin.conf.d/50-quine-wallpaper.conf`).
+
 ### Falkon
 
 Falkon is our fork's build, not Flathub's: quine-global/falkon (upstream

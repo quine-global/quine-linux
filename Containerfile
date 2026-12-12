@@ -236,6 +236,9 @@ RUN set -eux; \
       grep -q '"applications:org.kde.falkon.desktop",' "$f"; \
     done
 
+# Elarun on new desktops, over Aurora's (login screen: overlay/usr/lib/plasmalogin).
+RUN sed -i 's|"/usr/share/backgrounds/default.jxl"|"file:///usr/share/wallpapers/Elarun/"|' /usr/share/plasma/look-and-feel/dev.getaurora.*/contents/plasmoidsetupscripts/org.kde.plasma.folder.js
+
 # No edit mode (README, "The taskbar"): the shell is locked, panels don't
 # float, and our Taskbar page in System Settings (taskbar-builder, above)
 # moves the taskbar and changes its widgets instead
