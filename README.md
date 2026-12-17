@@ -291,7 +291,9 @@ browser), so what they pin or unpin afterwards stays.
 
 ### Wallpapers
 
-New desktops get Plasma's Elarun (Containerfile); the login screen gets Nexus
+New desktops get Plasma's Elarun (Containerfile), and so does the lock screen
+(`overlay/etc/xdg/kscreenlockerrc`, over Aurora's, which follows Aurora's
+current wallpaper); the login screen gets Nexus
 (`overlay/usr/lib/plasmalogin/plasmalogin.conf.d/50-quine-wallpaper.conf`).
 
 ### Falkon

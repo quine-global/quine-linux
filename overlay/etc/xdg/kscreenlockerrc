@@ -1,0 +1,11 @@
+# The lock screen's wallpaper: Elarun, as new desktops get (Containerfile).
+# Over Aurora's (kde-settings' kde-profile, later in XDG_CONFIG_DIRS), which
+# is /usr/share/wallpapers/Aurora: whichever Aurora wallpaper is current,
+# changing with Aurora's releases and seasons. A user's own choice
+# (~/.config/kscreenlockerrc) still wins.
+[Greeter]
+WallpaperPlugin=org.kde.image
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/wallpapers/Elarun/
+PreviewImage=file:///usr/share/wallpapers/Elarun/
