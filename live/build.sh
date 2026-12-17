@@ -41,7 +41,12 @@ case $(uname -m) in
   aarch64) efi=aa64 ;;
   *) echo "no EFI name for $(uname -m)" >&2; exit 1 ;;
 esac
-dnf install -y \
+# fedora-multimedia (negativo17's, which Aurora's openh264 comes from, and
+# disabled in the image): anaconda-webui wants Firefox on a Kinoite base (it
+# takes slitherer only on Fedora's spins), and Firefox wants mozilla-openh264
+# to match the openh264 that's installed, which only that repo has. Without
+# it dnf can't resolve the install (2026-12-17, anaconda-webui 90).
+dnf install -y --enablerepo=fedora-multimedia \
   dracut-live \
   livesys-scripts \
   anaconda-live \
