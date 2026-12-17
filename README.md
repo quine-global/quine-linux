@@ -269,6 +269,17 @@ screen away. It's one package,
 an RPM from the forge's `quine` group (Containerfile, "Our own apps").
 Its README explains how it works, how to preview it and how to test it.
 
+### Skins
+
+Skins (System → Skins) changes the window borders, the taskbar, the colors
+and the wallpaper at once, from a gallery of skins: four of ours (Molten
+Chrome, Neon Arcade, Toxic Slime, Rich Mahogany), plus any KDE theme package
+(a .zip or tarball of window decorations, Plasma themes, color schemes, icons
+or cursors) dropped on it. Restore Original Look puts back what was there
+before. It's an RPM from
+[quine-global/quine-skins](https://forge.in.quineglobal.com/quine-global/quine-skins)
+(Containerfile, "Our own apps"); its README says how skins are made.
+
 ### The taskbar's pinned apps
 
 Falkon is pinned where Aurora pins the default browser (Firefox, which stays
