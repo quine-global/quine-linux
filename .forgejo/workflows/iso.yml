@@ -65,6 +65,12 @@ env:
   RCLONE_CONFIG_STORE_TYPE: s3
   RCLONE_CONFIG_STORE_PROVIDER: Minio
   RCLONE_CONFIG_STORE_ENDPOINT: ${{ vars.MINIO_ENDPOINT || 'https://s3.quineglobal.com' }}
+  # Progress in the log: every 30 s, one line per transfer (bytes so far,
+  # percent, speed, time left). Not --progress, which redraws a terminal
+  # and comes out as noise in a CI log.
+  RCLONE_STATS: 30s
+  RCLONE_STATS_ONE_LINE: "true"
+  RCLONE_STATS_LOG_LEVEL: NOTICE
 
 jobs:
   iso:
