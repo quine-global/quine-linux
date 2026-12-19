@@ -39,6 +39,8 @@ outside download comes from one of these.
 | Central Package (Bazaar) | `flatpak.quineglobal.com` (preinstalled; machines with Flathub's are moved to it, README "Central Package"), built by quine-global/bazaar's `flatpak.yml` from `main` | When opened, like every Flatpak |
 | Quple, Linux | `flatpak.quineglobal.com` (preinstalled), `com.quineglobal.Quple`, built by quine-global/quple's `flatpak.yml`; calls open in the browser | When opened, like every Flatpak |
 | Quple, macOS | Homebrew cask `quple` or the dmg | Sparkle, from the tap's `quple-*.xml` appcasts |
+| pippin, Linux | `flatpak.quineglobal.com` (preinstalled), `dev.getpippin.Pippin` plus its sound extension `dev.getpippin.Pippin.FdkAac`, built by quine-global/pippin's `flatpak.yml` from `quine` | When opened, like every Flatpak |
+| pippin, macOS | Homebrew cask `pippin` | `brew upgrade`; the cask is updated by quine-global/pippin's `macos.yml` on each tag |
 
 ## Signing keys (public halves)
 

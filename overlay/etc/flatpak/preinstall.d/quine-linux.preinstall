@@ -65,6 +65,20 @@ Branch=stable
 IsRuntime=false
 CollectionID=com.quineglobal.Flatpak
 
+# pippin: connects to Macs' Screen Sharing in High Performance mode.
+# Our fork's build (quine-global/pippin, branch quine), from our own repo.
+# Its sound needs libfdk-aac, kept out of the app (the FSF considers its
+# licence GPL-incompatible) in an extension of its own, installed beside it.
+[Flatpak Preinstall dev.getpippin.Pippin]
+Branch=stable
+IsRuntime=false
+CollectionID=com.quineglobal.Flatpak
+
+[Flatpak Preinstall dev.getpippin.Pippin.FdkAac]
+Branch=stable
+IsRuntime=true
+CollectionID=com.quineglobal.Flatpak
+
 [Flatpak Preinstall org.kde.kclock]
 Install=false
 
