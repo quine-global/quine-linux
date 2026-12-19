@@ -433,18 +433,16 @@ menu/
 ## The Trash portal
 
 Sandboxed apps (every Flatpak) trash files through xdg-desktop-portal's
-Trash portal. Fedora's 1.22.1 refuses to trash anything if the trash folder
-(`~/.local/share/Trash`, its `files` or `info`) isn't exactly 0700, and
-answers a failure with a bare 0, so apps can only say "Trash portal failed".
-We rebuild Fedora's package (`xdg-desktop-portal/build.sh`, release
-`.quine`) with two patches:
+Trash portal, which answers a failure with a bare 0, so apps can only say
+"Trash portal failed". We rebuild Fedora's package
+(`xdg-desktop-portal/build.sh`, release `.quine`) with one patch of ours,
+`0001`: a failed `TrashFile` returns a D-Bus error saying why. GLib passes
+it on, so an app's "couldn't trash" message includes the reason.
 
-- `0001`: upstream's fix (flatpak/xdg-desktop-portal#2088, on `main`, not
-  released yet): any mode is accepted, with a warning in the journal. Drop
-  it once Fedora ships a release with it.
-- `0002`: ours: a failed `TrashFile` returns a D-Bus error saying why.
-  GLib passes it on, so an app's "couldn't trash" message includes the
-  reason.
+Until 1.22.2, the portal also refused to trash anything if the trash folder
+(`~/.local/share/Trash`, its `files` or `info`) wasn't exactly 0700, and we
+carried upstream's fix (flatpak/xdg-desktop-portal#2088) as a second patch.
+1.22.2 has it: such a folder now only logs a warning.
 
 ## The Accessibility page
 

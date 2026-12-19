@@ -1,7 +1,7 @@
-From 2c6bd833e8075e94aef9f268be936b106b8e3644 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Philip Peterson <1326208+philip-peterson@users.noreply.github.com>
 Date: Wed, 9 Dec 2026 01:48:09 -0900
-Subject: [PATCH 2/2] trash: Say why trashing failed
+Subject: [PATCH] trash: Say why trashing failed
 
 TrashFile answered every failure with a result of 0 and logged the
 reason at debug level, so apps could only say "Trash portal failed"
@@ -33,7 +33,7 @@ index ba348b9..eed193a 100644
          trash a file if they can open it in r/w mode.
      -->
 diff --git a/src/trash.c b/src/trash.c
-index f1d299e..5869b30 100644
+index 1ab6b08..fca33f0 100644
 --- a/src/trash.c
 +++ b/src/trash.c
 @@ -823,14 +823,19 @@ handle_trash_file (XdpDbusTrash          *object,
@@ -89,6 +89,3 @@ index 37d064c..739aeb1 100644
  
      def test_trash_file(self, portals, dbus_con):
          trash_intf = xdp.get_portal_iface(dbus_con, "Trash")
--- 
-2.56.1
-

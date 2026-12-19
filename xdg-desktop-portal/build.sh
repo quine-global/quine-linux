@@ -7,13 +7,11 @@
 # so it replaces Fedora's build. If a new version moves the code, a patch
 # stops applying and the build says so.
 #
-# The patches (git format-patch, against upstream's 1.22.1 tag):
-# - 0001: upstream's "trash: Allow trash directories to have any mode"
-#   (flatpak/xdg-desktop-portal#2088, on main, not in a release yet): a trash
-#   folder that isn't 0700 made every sandboxed app's trashing fail.
-# - 0002: ours: a failed TrashFile returns a D-Bus error saying why, instead
+# The patch (git format-patch, against upstream's 1.22.2 tag):
+# - 0001: ours: a failed TrashFile returns a D-Bus error saying why, instead
 #   of a bare 0, so apps can show the reason.
-# Drop 0001 once Fedora ships a release with it.
+# (Upstream's "trash: Allow trash directories to have any mode", #2088, was
+# a patch here until 1.22.2 shipped it.)
 #
 # Another package, the same way: build.sh <package> <patch dir>
 # (kde-gtk-config-builder in the Containerfile). A `files` file in the
