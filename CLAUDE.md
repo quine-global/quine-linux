@@ -64,6 +64,11 @@ other apps. This file is what you'd otherwise rediscover the hard way.
   sandboxed apps can trash files whatever the trash folder's mode, and hear
   why when they can't (README "The Trash portal"). Drop `0001` once Fedora
   ships an xdg-desktop-portal release with upstream's #2088.
+- **rpm-ostree** is Fedora's, rebuilt (`rpm-ostree/build.sh`) with the
+  commits on our fork's `main` (quine-global/rpm-ostree) that upstream's
+  main lacks, so update checks see new images on machines with layered
+  packages (README "Update checks with layered packages"). Changes to
+  rpm-ostree go to the fork, not patch files here.
 - **kde-gtk-config** is Fedora's, rebuilt with `kde-gtk-config/*.patch`
   (upstream master's libadwaita colours, `ColorizeAdwaita`, on in
   `overlay/etc/xdg/kdeglobals`) by `xdg-desktop-portal/build.sh`, so

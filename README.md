@@ -444,6 +444,26 @@ Until 1.22.2, the portal also refused to trash anything if the trash folder
 carried upstream's fix (flatpak/xdg-desktop-portal#2088) as a second patch.
 1.22.2 has it: such a folder now only logs a warning.
 
+## Update checks with layered packages
+
+On a machine with packages layered on the image (Layer Wizard, `rpm-ostree
+install`), stock rpm-ostree's cached update check never sees a new image:
+it asks for the image metadata of the booted commit, a local merge commit
+that has none, the error is ignored, and `rpm-ostree upgrade --check` and
+Discover say there's no update while `rpm-ostree upgrade` would find one
+(coreos/rpm-ostree#4891, closed upstream in 2024 though the code is
+unchanged). We build rpm-ostree from our fork,
+[quine-global/rpm-ostree](https://forge.in.quineglobal.com/quine-global/rpm-ostree),
+which asks for the base image's commit instead.
+
+`rpm-ostree/build.sh` takes the commits on the fork's `main` that
+upstream's main lacks and rebuilds Fedora's source RPM of the installed
+version with them (via `xdg-desktop-portal/build.sh`, release `.quine`).
+Change rpm-ostree on the fork's `main` (which PRs to coreos/rpm-ostree can
+come from); if a commit stops applying to Fedora's release, the build says
+so. When upstream has the fix, drop the commit and the `rpm-ostree-builder`
+stage.
+
 ## The Accessibility page
 
 System Settings' Accessibility page (`kcm_access`) is built from the same

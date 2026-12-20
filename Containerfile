@@ -158,6 +158,18 @@ COPY xdg-desktop-portal/build.sh /tmp/rebuild.sh
 COPY kde-gtk-config/ /tmp/kde-gtk-config/
 RUN /tmp/rebuild.sh kde-gtk-config /tmp/kde-gtk-config
 
+# --- Rebuilds rpm-ostree from our fork, so update checks (`rpm-ostree upgrade
+# --check`, Discover) find new images on machines with layered packages
+# (README, "Update checks with layered packages"): Fedora's own source RPM of
+# the version the image ships, plus quine-global/rpm-ostree's commits on main
+# that upstream lacks. The clone isn't cached on its own: this stage is redone
+# whenever `updated` is, which UPDATES_STAMP makes every hour.
+FROM updated AS rpm-ostree-builder
+
+COPY rpm-ostree/ /tmp/rpm-ostree/
+COPY xdg-desktop-portal/build.sh /tmp/rpm-ostree/rebuild.sh
+RUN /tmp/rpm-ostree/build.sh
+
 # --- Python packages for our scripts (quine-app-updates), with uv. ---
 # python/pyproject.toml lists them and python/uv.lock pins each version and
 # its sdist's hash (`uv sync --frozen` refuses anything else). They go into
@@ -395,6 +407,13 @@ RUN dnf install -y /tmp/kde-gtk-config-rpms/*.rpm && \
     rpm -q kde-gtk-config | tee /dev/stderr | grep -q '\.quine\.' && \
     test -f /usr/share/themes/Breeze/adwaita_colors.css && \
     rm -rf /tmp/kde-gtk-config-rpms
+
+# rpm-ostree from our fork (rpm-ostree-builder, above): Fedora's version,
+# release <Fedora's>.quine.
+COPY --from=rpm-ostree-builder /out/ /tmp/rpm-ostree-rpms/
+RUN dnf install -y /tmp/rpm-ostree-rpms/*.rpm && \
+    rpm -q rpm-ostree rpm-ostree-libs | tee /dev/stderr | grep -c '\.quine\.' | grep -qx 2 && \
+    rm -rf /tmp/rpm-ostree-rpms
 
 # Updates are signed (README "Signed images"): images from the name installed
 # systems update from must carry a GPG signature by the "Quine Global
