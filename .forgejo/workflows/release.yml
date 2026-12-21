@@ -21,7 +21,7 @@ name: Release
 # `dry_run` says what it would tag, and tags nothing. It tags main's newest
 # commit not marked [skip ci]: Forgejo wouldn't build a tag on one.
 #
-# Every 6 hours it also runs by itself: the next patch release (no label),
+# Every 6 hours (04:00, 10:00, 16:00, 22:00 UTC) it also runs by itself: the next patch release (no label),
 # unless main's newest commit is already released (IF_UNRELEASED).
 #
 # Secret: RELEASE_TOKEN, a Forgejo token with write:repository on this repo,
@@ -30,7 +30,9 @@ name: Release
 
 on:
   schedule:
-    - cron: '0 */6 * * *'
+    # Not on the hour of iso.yml's daily build (07:00 UTC, up to ~3 h): 10:00
+    # comes after it, and a build of 04:00's tag is about done before it.
+    - cron: '0 4,10,16,22 * * *'
   workflow_dispatch:
     inputs:
       bump:

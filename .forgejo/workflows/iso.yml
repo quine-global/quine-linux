@@ -50,9 +50,12 @@ on:
     - cron: '0 7 * * *'
   workflow_dispatch:
 
+# A push replaces the build still running for its branch. The daily build waits
+# for it instead: it killed a 2 h 40 min one seconds before its end
+# (run 301, 2026-12-20).
 concurrency:
   group: iso-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 env:
   REGISTRY: forge.in.quineglobal.com

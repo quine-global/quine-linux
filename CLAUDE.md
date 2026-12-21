@@ -96,7 +96,7 @@ other apps. This file is what you'd otherwise rediscover the hard way.
 
 ## CI (`.forgejo/workflows/`)
 
-- `iso.yml`: every push to `main`, every `v*` tag, daily at 07:00 UTC. Builds
+- `iso.yml`: every push to `main`, every `v*` tag, daily at 07:00 UTC (after any build still running). Builds
   amd64 on `runner-x86-linux` (zeus VM) and arm64 on `runner-arm64-linux`
   (Tart VM on the Mac mini): image, qcow2, live ISO, uploads to MinIO
   (`s3.quineglobal.com`, bucket `quine-linux`). A build takes ~3 hours.
