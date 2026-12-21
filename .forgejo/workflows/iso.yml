@@ -353,7 +353,10 @@ jobs:
 
   release:
     # After both architectures, even if one failed: the release gets
-    # whatever was built (SHA256SUMS says which).
+    # whatever was built, says which architecture is missing, and then this
+    # job fails, so it's noticed (v0.1.14 had no aarch64 files and v0.1.15 no
+    # x86_64 ones, and both looked fine). To add the missing one, re-run its
+    # job: this one then updates the release it made.
     needs: iso
     if: always() && github.ref_type == 'tag'
     runs-on: runner-x86-linux
@@ -375,17 +378,36 @@ jobs:
           rclone copyto "$sums" "$dir/SHA256SUMS"
           files=(SHA256SUMS)
           mapfile -t -O 1 files < <(awk '{print $2}' "$sums")
+          missing=
+          for arch in x86_64 aarch64; do
+            grep -q -- "-$arch\.iso$" "$sums" && grep -q -- "-$arch\.qcow2$" "$sums" || missing="$missing $arch"
+          done
 
           api="$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/releases"
           auth=(-H "Authorization: token $TOKEN")
           # v1.2.3-alpha.1 and the like: a pre-release.
           pre=false; [[ $tag != *-* ]] || pre=true
-          id=$(jq -n --arg tag "$tag" --arg image "$IMAGE:$tag" --argjson pre "$pre" '{tag_name: $tag, name: $tag,
-                 prerelease: $pre, body: "Container images: `\($image)` (x86_64), `\($image)-arm64` (aarch64).\nFiles are checked by SHA256SUMS."}' |
-               curl -fsS "${auth[@]}" -H 'Content-Type: application/json' -d @- "$api" | jq -er .id)
+          body=$(jq -n --arg tag "$tag" --arg image "$IMAGE:$tag" --argjson pre "$pre" --arg missing "${missing# }" '{tag_name: $tag, name: $tag,
+                 prerelease: $pre, body: ("Container images: `\($image)` (x86_64), `\($image)-arm64` (aarch64).\nFiles are checked by SHA256SUMS."
+                   + (if $missing == "" then "" else "\n\nNot built for this release: \($missing)." end))}')
+          # The release may exist already, from before a re-run.
+          code=$(curl -sS "${auth[@]}" -o release.json -w '%{http_code}' "$api/tags/$tag")
+          case $code in
+            200) id=$(jq -er .id release.json)
+                 curl -fsS -X PATCH "${auth[@]}" -H 'Content-Type: application/json' -d "$body" "$api/$id" >/dev/null ;;
+            404) echo '{"assets":[]}' >release.json
+                 id=$(curl -fsS "${auth[@]}" -H 'Content-Type: application/json' -d "$body" "$api" | jq -er .id) ;;
+            *) echo "::error::looking up the release: HTTP $code"; exit 1 ;;
+          esac
           for name in "${files[@]}"; do
+            if jq -e --arg n "$name" 'any(.assets[]?; .name == $n)' release.json >/dev/null; then
+              echo "already linked: $name"
+              continue
+            fi
             curl -fsS "${auth[@]}" -F "external_url=${MINIO_ENDPOINT}/${MINIO_BUCKET}/releases/$tag/$name" \
               "$api/$id/assets?name=$name" >/dev/null
             echo "linked $name"
           done
+          rm -f release.json
           echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag"
+          [ -z "$missing" ] || { echo "::error::$tag was released without files for:$missing"; exit 1; }
