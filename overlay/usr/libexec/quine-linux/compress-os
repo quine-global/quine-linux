@@ -41,7 +41,10 @@ last=$(cat "$stamp" 2>/dev/null || echo 0)
 list=$(mktemp)
 trap 'rm -f "$list"' EXIT
 # Oldest first, so the stamp can move along and a stopped run picks up there.
-find "$objects" -type f -name '*.file' -size +8k -printf '%B@ %p\n' |
+# stat, not find's %B@: GNU find doesn't know birth times (Fedora's find may be
+# bfs, which does).
+find "$objects" -type f -name '*.file' -size +8k -print0 |
+  xargs -0r stat -c '%.9W %n' |
   awk -v last="$last" '$1 + 0 > last + 0' | sort -n >"$list"
 total=$(wc -l <"$list")
 [ "$total" -gt 0 ] || exit 0
