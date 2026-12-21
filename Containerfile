@@ -441,6 +441,8 @@ RUN /usr/libexec/quine-linux/build-menu && \
 # launch").
 # quine-grow-root.service: the root fills its disk when the disk image was
 # written to a bigger one (overlay/usr/libexec/quine-linux/grow-root).
+# quine-compress-os.service: compresses the OS files on btrfs, at boot and
+# after updates (overlay/usr/libexec/quine-linux/compress-os).
 # quine-pm-trace.service (iMacs only): names the device a hung resume was
 # in, at the next boot (overlay/usr/libexec/quine-linux/pm-trace;
 # docs/imac19-2-mic-fix.md, "Suspend hang").
@@ -449,6 +451,7 @@ RUN /usr/libexec/quine-linux/build-menu && \
 RUN systemctl enable rpm-ostree-cleanup.timer cs8409-intmike-power-fixup.service \
       quine-data-disk-relabel.service \
       quine-app-launchers.path quine-app-launchers.service quine-grow-root.service \
+      quine-compress-os.service \
       quine-pm-trace.service quine-plasma-setup-handoff.path
 
 # User units, for every user (links in /etc/systemd/user/). A preset file

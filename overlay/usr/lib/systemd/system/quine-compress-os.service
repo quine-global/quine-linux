@@ -1,0 +1,17 @@
+[Unit]
+Description=Compress the OS files on a btrfs root
+Documentation=file:///usr/libexec/quine-linux/compress-os
+After=local-fs.target
+ConditionPathExists=!/etc/quine-linux/no-os-compression
+
+[Service]
+# simple, not oneshot: boot doesn't wait for it.
+Type=simple
+ExecStart=/usr/libexec/quine-linux/compress-os
+PrivateMounts=yes
+Nice=19
+IOSchedulingClass=idle
+CPUWeight=idle
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Compresses the OS files (ostree's objects) on a btrfs root, about by half.
+# Run by quine-compress-os.service, at boot and after each system update.
+#
+# Two reasons it isn't just a mount option:
+# - fstab's compress=zstd:1 never applies: / is composefs, so
+#   systemd-remount-fs can't remount it, and /sysroot is mounted without it.
+# - ostree preallocates the files it downloads (fallocate), and btrfs doesn't
+#   compress what's written into preallocated space.
+# So this turns compression on for the filesystem, for everything written
+# later, and rewrites the objects that are new since its last run
+# (`btrfs filesystem defragment -czstd`: same inode, hard links and content).
+#
+# Off: sudo mkdir -p /etc/quine-linux && sudo touch /etc/quine-linux/no-os-compression
+#
+# Needs its own mount namespace (the unit's PrivateMounts=yes): it makes
+# /sysroot writable there, and only there.
+set -euo pipefail
+
+root=/sysroot
+objects=$root/ostree/repo/objects
+stamp=/var/lib/quine-linux/compress-os.stamp   # birth time of the last object done
+min_free=$((1000 * 1000 * 1000))
+
+[ "$(findmnt -no FSTYPE "$root" 2>/dev/null)" = btrfs ] && [ -d "$objects" ] || exit 0
+if [ "$(readlink /proc/self/ns/mnt)" = "$(readlink /proc/1/ns/mnt)" ]; then
+  echo "compress-os: run it as quine-compress-os.service, not directly" >&2
+  exit 1
+fi
+
+mount -o remount,rw,compress=zstd:1 "$root"
+
+# Rewriting unshares files from snapshots, which would take space, not save it.
+if [ -n "$(btrfs subvolume list -s "$root")" ]; then
+  echo "compress-os: there are btrfs snapshots; leaving existing files as they are"
+  exit 0
+fi
+
+free() { stat -f -c '%a %S' "$root" | awk '{ printf "%.0f", $1 * $2 }'; }
+last=$(cat "$stamp" 2>/dev/null || echo 0)
+list=$(mktemp)
+trap 'rm -f "$list"' EXIT
+# Oldest first, so the stamp can move along and a stopped run picks up there.
+find "$objects" -type f -name '*.file' -size +8k -printf '%B@ %p\n' |
+  awk -v last="$last" '$1 + 0 > last + 0' | sort -n >"$list"
+total=$(wc -l <"$list")
+[ "$total" -gt 0 ] || exit 0
+before=$(free)
+echo "compress-os: $total new files"
+
+mkdir -p "${stamp%/*}"
+while mapfile -t -n 200 batch && [ "${#batch[@]}" -gt 0 ]; do
+  if [ "$(free)" -lt "$min_free" ]; then
+    echo "compress-os: less than 1 GB free; stopping until the next run"
+    break
+  fi
+  # A file an ostree cleanup just removed isn't an error.
+  btrfs filesystem defragment -czstd "${batch[@]#* }" >/dev/null 2>&1 || true
+  # The old copies are only freed once this is committed.
+  btrfs filesystem sync "$root"
+  printf '%s\n' "${batch[-1]%% *}" >"$stamp"
+done <"$list"
+echo "compress-os: done, $(( ($(free) - before) / 1000000 )) MB freed"

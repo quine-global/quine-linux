@@ -203,6 +203,15 @@ by `systemctl --global enable` in the Containerfile (and listed in
 `overlay/usr/lib/systemd/user-preset/90-quine-linux.preset`, which on its own
 does nothing: no one runs `systemctl --global preset` for files in the image).
 
+### OS file compression: `quine-compress-os.service`
+
+On a btrfs root, compresses the OS files (ostree's objects) with zstd, at
+boot and after each system update, at idle priority. A sample of the image
+came to about half its size. fstab's `compress=zstd:1` doesn't do it:
+`systemd-remount-fs` can't remount a composefs `/`, and btrfs doesn't compress
+files that ostree preallocates. `overlay/usr/libexec/quine-linux/compress-os`
+has the details. To turn it off, create `/etc/quine-linux/no-os-compression`.
+
 ### SSH and GPG agents
 
 Both run for every user, socket-activated (`systemctl --global enable` in
