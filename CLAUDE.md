@@ -54,21 +54,20 @@ other apps. This file is what you'd otherwise rediscover the hard way.
   installed version's source RPM and spec, release `.quine`), so requests
   queue instead of failing while a password dialog is open (README
   "Administrator prompts"). A new version that moves the code stops the build.
-- **KWin** is Fedora's, rebuilt with `kwin/popup-pointer-focus.patch`
-  (`kwin/build.sh`, as admin-auth's), so a menu opened by pressing can be
-  dragged through; apps opt out in kcminputrc `[PopupPointerFocus] OptOut`
-  (README "Menus you can drag through"). Drop it once upstream's kwin!7359
-  ships.
+- **Packages built from our forks** (KWin, rpm-ostree): Fedora's source RPM
+  of the shipped version, plus our fork's commits (`forks/build.sh`, README
+  "Packages built from our forks"). Changes go to the fork, not patch files
+  here. KWin: quine-global/kwin's `quine-v<version>` branch (KDE's tag plus
+  ours: menus you can drag through, with kcminputrc `[PopupPointerFocus]
+  OptOut`; popups that close after unlocking; no screenshot crash without a
+  GPU); a new Plasma needs its branch made. rpm-ostree: quine-global/
+  rpm-ostree's `main`, those commits upstream's main lacks (update checks
+  with layered packages). Each fork's own CI builds it the same way.
 - **xdg-desktop-portal** is Fedora's, rebuilt with
-  `xdg-desktop-portal/*.patch` (`xdg-desktop-portal/build.sh`, as kwin's), so
+  `xdg-desktop-portal/*.patch` (`xdg-desktop-portal/build.sh`), so
   sandboxed apps can trash files whatever the trash folder's mode, and hear
   why when they can't (README "The Trash portal"). Drop `0001` once Fedora
   ships an xdg-desktop-portal release with upstream's #2088.
-- **rpm-ostree** is Fedora's, rebuilt (`rpm-ostree/build.sh`) with the
-  commits on our fork's `main` (quine-global/rpm-ostree) that upstream's
-  main lacks, so update checks see new images on machines with layered
-  packages (README "Update checks with layered packages"). Changes to
-  rpm-ostree go to the fork, not patch files here.
 - **kde-gtk-config** is Fedora's, rebuilt with `kde-gtk-config/*.patch`
   (upstream master's libadwaita colours, `ColorizeAdwaita`, on in
   `overlay/etc/xdg/kdeglobals`) by `xdg-desktop-portal/build.sh`, so

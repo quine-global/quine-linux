@@ -456,13 +456,32 @@ unchanged). We build rpm-ostree from our fork,
 [quine-global/rpm-ostree](https://forge.in.quineglobal.com/quine-global/rpm-ostree),
 which asks for the base image's commit instead.
 
-`rpm-ostree/build.sh` takes the commits on the fork's `main` that
-upstream's main lacks and rebuilds Fedora's source RPM of the installed
-version with them (via `xdg-desktop-portal/build.sh`, release `.quine`).
-Change rpm-ostree on the fork's `main` (which PRs to coreos/rpm-ostree can
-come from); if a commit stops applying to Fedora's release, the build says
-so. When upstream has the fix, drop the commit and the `rpm-ostree-builder`
-stage.
+It's built like KWin, from our fork's commits ("Packages built from our
+forks"): those on the fork's `main` that upstream's main lacks, which also
+makes `main` the branch PRs to coreos/rpm-ostree come from. When upstream
+has the fix, drop the commit and the `rpm-ostree-builder` stage.
+
+## Packages built from our forks
+
+KWin and rpm-ostree are Fedora's packages rebuilt with our changes, which
+live as commits on our forks on the forge, not as patch files here.
+`forks/build.sh` takes Fedora's source RPM of the version the image ships,
+adds the fork's commits that the upstream base lacks as patches, and
+rebuilds it with release `.quine` (through `xdg-desktop-portal/build.sh`).
+The base comes from our pull mirror of upstream (`mirror-…`).
+
+| Package | Fork, branch | Base |
+|---|---|---|
+| kwin | quine-global/kwin, `quine-v<version>` | KDE's tag `v<version>` |
+| rpm-ostree | quine-global/rpm-ostree, `main` | upstream's `main` |
+
+KWin's branch for 6.8.1 carries: menus you can drag through ("Menus you can
+drag through"), popups that close after unlocking (activation resync on
+screen unlock), and screenshots and the colour picker not crashing without
+a GPU. When Fedora moves to a new Plasma, the build stops until the fork has
+`quine-v<new version>`: our commits rebased onto KDE's new tag. A commit
+that stops applying stops the build too. Each fork's own CI
+(`.forgejo/workflows/build.yml` there) builds it the same way on every push.
 
 ## The Accessibility page
 
@@ -584,9 +603,9 @@ didn't work in GTK3 apps (Quple's menu bar, GIMP, Inkscape): the menu opened
 but nothing highlighted until you let go. KWin keeps the pointer on the
 window you pressed in for as long as a button is down, where other
 compositors hand it to the menu once it opens (KDE bug
-[477740](https://bugs.kde.org/show_bug.cgi?id=477740)). Ours (`kwin/`,
-`Containerfile`'s `kwin-builder` stage, which rebuilds KWin from Fedora's own
-source RPM plus one patch) lets the pointer move between a window and its own
+[477740](https://bugs.kde.org/show_bug.cgi?id=477740)). Ours (a commit on
+quine-global/kwin, built into the image by the `kwin-builder` stage: see
+"Packages built from our forks") lets the pointer move between a window and its own
 menus while the button is down. The change is upstream's
 [kwin!7359](https://invent.kde.org/plasma/kwin/-/merge_requests/7359), not
 merged yet; drop ours once a KWin with it ships.

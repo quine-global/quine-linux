@@ -2,7 +2,7 @@
 # Rebuilds xdg-desktop-portal with the patches next to this file (README:
 # "The Trash portal"), as RPMs in /out, for the Containerfile's
 # xdg-desktop-portal-builder stage. Runs FROM the `updated` stage, as
-# kwin/build.sh does: Fedora's own source RPM of the version the image ships,
+# admin-auth/build.sh does: Fedora's own source RPM of the version the image ships,
 # built with Fedora's own spec plus our patches, and a ".quine" on its release
 # so it replaces Fedora's build. If a new version moves the code, a patch
 # stops applying and the build says so.
@@ -28,7 +28,7 @@ mkdir -p /out
 nvr=$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$pkg")
 V=$(rpm -q --qf '%{VERSION}' "$pkg")
 cd "$top"
-# As kwin/build.sh: the source repos only carry each package's newest build,
+# The source repos only carry each package's newest build,
 # and Koji keeps every one.
 srpm="$pkg-$nvr.src.rpm"
 # What goes into the image: the binary packages the image already has from it.

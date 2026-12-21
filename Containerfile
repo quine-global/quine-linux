@@ -132,13 +132,15 @@ FROM updated AS admin-auth-builder
 COPY admin-auth/ /tmp/admin-auth/
 RUN /tmp/admin-auth/build.sh
 
-# --- Rebuilds KWin so a menu opened by pressing can be dragged through and
-# released on an item (README, "Menus you can drag through"): Fedora's own
-# source RPM of the version the image ships, plus kwin/popup-pointer-focus.patch.
+# --- Rebuilds KWin from our fork (README, "Packages built from our forks"):
+# Fedora's own source RPM of the version the image ships, plus the commits on
+# quine-global/kwin's quine-v<version> branch (menus you can drag through,
+# popups that close after unlocking, no screenshot crash without a GPU).
 FROM updated AS kwin-builder
 
-COPY kwin/ /tmp/kwin/
-RUN /tmp/kwin/build.sh
+COPY forks/ /tmp/forks/
+COPY xdg-desktop-portal/build.sh /tmp/forks/rebuild.sh
+RUN /tmp/forks/build.sh kwin kwin mirror-kde-kwin 'quine-v{V}' 'v{V}'
 
 # --- Rebuilds xdg-desktop-portal so sandboxed apps can trash files whatever
 # the trash folder's permissions, and are told why when trashing fails
@@ -162,13 +164,14 @@ RUN /tmp/rebuild.sh kde-gtk-config /tmp/kde-gtk-config
 # --check`, Discover) find new images on machines with layered packages
 # (README, "Update checks with layered packages"): Fedora's own source RPM of
 # the version the image ships, plus quine-global/rpm-ostree's commits on main
-# that upstream lacks. The clone isn't cached on its own: this stage is redone
-# whenever `updated` is, which UPDATES_STAMP makes every hour.
+# that upstream lacks (README, "Packages built from our forks"). The clones
+# aren't cached on their own: these stages are redone whenever `updated` is,
+# which UPDATES_STAMP makes every hour.
 FROM updated AS rpm-ostree-builder
 
-COPY rpm-ostree/ /tmp/rpm-ostree/
-COPY xdg-desktop-portal/build.sh /tmp/rpm-ostree/rebuild.sh
-RUN /tmp/rpm-ostree/build.sh
+COPY forks/ /tmp/forks/
+COPY xdg-desktop-portal/build.sh /tmp/forks/rebuild.sh
+RUN /tmp/forks/build.sh rpm-ostree rpm-ostree mirror-coreos-rpm-ostree main main
 
 # --- Python packages for our scripts (quine-app-updates), with uv. ---
 # python/pyproject.toml lists them and python/uv.lock pins each version and
@@ -387,7 +390,7 @@ RUN dnf install -y /tmp/admin-auth-rpms/*.rpm && \
     rpm -q polkit-qt6-1 polkit-kde kio-admin | tee /dev/stderr | grep -c '\.quine\.' | grep -qx 3 && \
     rm -rf /tmp/admin-auth-rpms
 
-# KWin with our popup pointer focus patch (kwin-builder, above), the same way:
+# KWin from our fork (kwin-builder, above), the same way:
 # Fedora's version, release <Fedora's>.quine.
 COPY --from=kwin-builder /out/ /tmp/kwin-rpms/
 RUN dnf install -y /tmp/kwin-rpms/*.rpm && \
