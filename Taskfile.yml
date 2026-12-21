@@ -85,6 +85,11 @@ tasks:
       - Containerfile
       - overlay/**/*
       - patches/**/*
+    # Done only if the image is there too: a build killed partway leaves its
+    # sources marked as built, and the retry skipped it (run 309: "Task
+    # build-image is up to date", then "image not known").
+    status:
+      - '{{.SUDO}} {{.CONTAINER_RUNTIME}} image inspect {{.IMAGE}} >/dev/null 2>&1'
 
   build-disk-image:
     desc: >-
