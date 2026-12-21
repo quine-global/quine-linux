@@ -60,7 +60,8 @@ other apps. This file is what you'd otherwise rediscover the hard way.
   here. KWin: quine-global/kwin's `quine-v<version>` branch (KDE's tag plus
   ours: menus you can drag through, with kcminputrc `[PopupPointerFocus]
   OptOut`; popups that close after unlocking; no screenshot crash without a
-  GPU); a new Plasma needs its branch made. rpm-ostree: quine-global/
+  GPU), made daily for each new KDE release by the fork's rebase workflow.
+  rpm-ostree: quine-global/
   rpm-ostree's `main`, those commits upstream's main lacks (update checks
   with layered packages). Each fork's own CI builds it the same way.
 - **xdg-desktop-portal** is Fedora's, rebuilt with

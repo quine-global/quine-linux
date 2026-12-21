@@ -478,9 +478,11 @@ The base comes from our pull mirror of upstream (`mirror-…`).
 KWin's branch for 6.8.1 carries: menus you can drag through ("Menus you can
 drag through"), popups that close after unlocking (activation resync on
 screen unlock), and screenshots and the colour picker not crashing without
-a GPU. When Fedora moves to a new Plasma, the build stops until the fork has
-`quine-v<new version>`: our commits rebased onto KDE's new tag. A commit
-that stops applying stops the build too. Each fork's own CI
+a GPU. The fork makes `quine-v<version>` for each
+new KDE release itself, daily (`.forgejo/workflows/rebase.yml` on its `quine`
+branch), and until there's one for the image's version, `forks/build.sh`
+puts the newest branch's commits on that version. A commit that conflicts
+stops the build, and has to be redone by hand on the fork (its README). Each fork's own CI
 (`.forgejo/workflows/build.yml` there) builds it the same way on every push.
 
 ## The Accessibility page
