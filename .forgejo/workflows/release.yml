@@ -23,9 +23,10 @@ name: Release
 #
 # Once a day (10:00 UTC) it also runs by itself: the next patch release (no
 # label), unless main's newest commit is already released (IF_UNRELEASED).
-# Not more often: each release is ~28 GB on the forge's disk, and four in a
-# day filled it (2026-12-21). iso.yml keeps only the newest two releases'
-# files (.forgejo/prune-releases.sh).
+# Not more often: each release is ~28 GB on the forge's disk, and MinIO's
+# pruner removes old ones only daily (petersweb-infra's linux.nix, 06:00;
+# nuknuk keeps the newest 8 at the same URLs). Four releases in a day filled
+# the Mac mini and the forge went read-only (2026-12-21).
 #
 # Secret: RELEASE_TOKEN, a Forgejo token with write:repository on this repo,
 # for the push. Not the automatic token: a tag pushed with that doesn't

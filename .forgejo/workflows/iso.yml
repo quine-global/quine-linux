@@ -414,12 +414,3 @@ jobs:
           rm -f release.json
           echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag"
           [ -z "$missing" ] || { echo "::error::$tag was released without files for:$missing"; exit 1; }
-      # Only once this release is complete: each one's files are ~28 GB on the
-      # forge's disk, and four in a day filled it (2026-12-21).
-      - uses: https://forge.in.quineglobal.com/quine-global/mirror-actions-checkout@v4
-      - name: Keep only the newest two releases' files
-        env:
-          RCLONE_CONFIG_STORE_ACCESS_KEY_ID: ${{ vars.MINIO_ACCESS_KEY || secrets.MINIO_ACCESS_KEY }}
-          RCLONE_CONFIG_STORE_SECRET_ACCESS_KEY: ${{ secrets.MINIO_SECRET_KEY }}
-          TOKEN: ${{ github.token }}
-        run: .forgejo/prune-releases.sh 2
