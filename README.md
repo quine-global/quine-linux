@@ -120,8 +120,10 @@ The defaults (`bump: patch`, `pre: none`) make the next version:
 `v0.1.4` → `v0.1.5`.
 For the next beta there's a one-click **Actions → Beta release**: the same
 as `bump: prerelease`, `pre: beta` (`v0.1.2` → `v0.1.3-beta.1` →
-`v0.1.3-beta.2`). Every 6 hours Release also runs by itself and makes the
-next patch release, unless `main`'s newest commit already has one. Both tag `main`'s newest commit that isn't marked
+`v0.1.3-beta.2`). Once a day (10:00 UTC) Release also runs by itself and makes the
+next patch release, unless `main`'s newest commit already has one. Only the
+newest two releases keep their files (about 28 GB each, on the forge's disk):
+after publishing, `iso.yml` deletes older ones' (`.forgejo/prune-releases.sh`). Both tag `main`'s newest commit that isn't marked
 `[skip ci]`, since Forgejo wouldn't build a tag on one (those commits don't
 change the image). The logic is `.forgejo/release-tag.sh`.
 The tag push makes `iso.yml` build both architectures, upload the files to

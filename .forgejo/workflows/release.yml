@@ -21,8 +21,11 @@ name: Release
 # `dry_run` says what it would tag, and tags nothing. It tags main's newest
 # commit not marked [skip ci]: Forgejo wouldn't build a tag on one.
 #
-# Every 6 hours (04:00, 10:00, 16:00, 22:00 UTC) it also runs by itself: the next patch release (no label),
-# unless main's newest commit is already released (IF_UNRELEASED).
+# Once a day (10:00 UTC) it also runs by itself: the next patch release (no
+# label), unless main's newest commit is already released (IF_UNRELEASED).
+# Not more often: each release is ~28 GB on the forge's disk, and four in a
+# day filled it (2026-12-21). iso.yml keeps only the newest two releases'
+# files (.forgejo/prune-releases.sh).
 #
 # Secret: RELEASE_TOKEN, a Forgejo token with write:repository on this repo,
 # for the push. Not the automatic token: a tag pushed with that doesn't
@@ -30,9 +33,8 @@ name: Release
 
 on:
   schedule:
-    # Not on the hour of iso.yml's daily build (07:00 UTC, up to ~3 h): 10:00
-    # comes after it, and a build of 04:00's tag is about done before it.
-    - cron: '0 4,10,16,22 * * *'
+    # After iso.yml's daily build (07:00 UTC, up to ~3 h).
+    - cron: '0 10 * * *'
   workflow_dispatch:
     inputs:
       bump:
