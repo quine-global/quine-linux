@@ -1,0 +1,81 @@
+name: Release links
+
+# Takes a download link off a release's page once its file is gone, so a
+# page never offers a file that doesn't exist. The release job links each
+# file at <bucket>/releases/<tag>/; MinIO's pruner (petersweb-infra's
+# linux.nix) and then nuknuk's archive (keeps the newest 8) remove the files
+# later, and nothing took the links away: 0.1.10 and older offered dead ones
+# until 2026-12-22.
+#
+# Only on a definite 404, checked twice a minute apart: a timeout or a 5xx
+# (the forge or nuknuk restarting) keeps the link. The newest 10 releases
+# are never touched, so a file between MinIO and nuknuk's next copy (hourly)
+# doesn't lose its link.
+#
+# Daily, after MinIO's pruner (06:00 Alaska, 15:00 UTC) and an archive run.
+# dry_run says which links it would remove.
+
+on:
+  schedule:
+    - cron: '30 16 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only say which links it would remove
+        type: boolean
+        default: false
+
+concurrency:
+  group: release-links
+  cancel-in-progress: false
+
+env:
+  MINIO_ENDPOINT: ${{ vars.MINIO_ENDPOINT || 'https://s3.quineglobal.com' }}
+  MINIO_BUCKET: ${{ vars.MINIO_BUCKET || 'quine-linux' }}
+
+jobs:
+  links:
+    runs-on: runner-x86-linux
+    steps:
+      - name: Remove links to files that are gone
+        env:
+          TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          api="$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/releases"
+          auth=(-H "Authorization: token $TOKEN")
+          prefix="$MINIO_ENDPOINT/$MINIO_BUCKET/releases/"
+          status() { curl -s -I -o /dev/null -w '%{http_code}' --max-time 30 "$1" || true; }
+
+          # Every release, newest first (the API's order), past the first page.
+          all=$(mktemp)
+          page=1
+          while :; do
+            batch=$(curl -fsS "${auth[@]}" "$api?limit=50&page=$page")
+            [ "$(jq length <<<"$batch")" -gt 0 ] || break
+            jq -c '.[]' <<<"$batch" >>"$all"
+            page=$((page + 1))
+          done
+
+          # Our links on releases past the newest 10.
+          gone=$(mktemp)
+          jq -rs --arg p "$prefix" 'to_entries[] | select(.key >= 10) | .value as $r
+              | $r.assets[] | select(.browser_download_url | startswith($p))
+              | "\($r.id) \($r.tag_name) \(.id) \(.browser_download_url)"' "$all" |
+            while read -r rid tag aid url; do
+              [ "$(status "$url")" = 404 ] && echo "$rid $tag $aid $url"
+            done >"$gone" || true
+          [ -s "$gone" ] || { echo "every link has its file"; exit 0; }
+
+          sleep 60
+          while read -r rid tag aid url; do
+            if [ "$(status "$url")" != 404 ]; then
+              echo "$tag: ${url##*/} is back, kept"
+            elif [ "$DRY_RUN" = true ]; then
+              echo "$tag: would remove ${url##*/}"
+            else
+              curl -fsS -X DELETE "${auth[@]}" "$api/$rid/assets/$aid" >/dev/null
+              echo "$tag: removed ${url##*/}"
+            fi
+          done <"$gone"
