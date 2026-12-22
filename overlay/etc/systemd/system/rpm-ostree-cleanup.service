@@ -1,6 +1,9 @@
 [Unit]
-Description=Weekly rpm-ostree rollback/pending cleanup
+Description=Weekly rpm-ostree cleanup of interrupted updates' leftovers
 
+# -b only: the previous version (the rollback) stays, so there's always one
+# to go back to. When an update needs its space, System Update offers to
+# remove it (quine-update's update-remove-previous), after asking.
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/rpm-ostree cleanup -rb
+ExecStart=/usr/bin/rpm-ostree cleanup -b

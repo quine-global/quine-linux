@@ -187,8 +187,10 @@ init branch, not `master`.
 
 ### overlay/etc/systemd/system/rpm-ostree-cleanup.{service,timer}
 
-Weekly, runs as root via systemd (not cron/sudoers): `rpm-ostree cleanup -rb`
-(drops rollback deployment and any pending deployment). Enabled at build time
+Weekly, runs as root via systemd (not cron/sudoers): `rpm-ostree cleanup -b`
+(leftovers of interrupted updates and of images no longer installed). The
+previous version stays, so there's always one to roll back to; when an update
+needs its space, System Update offers to remove it. Enabled at build time
 via `RUN systemctl enable` in the Containerfile.
 
 ### overlay/etc/systemd/journald.conf.d/size-cap.conf
