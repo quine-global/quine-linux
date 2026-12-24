@@ -1,5 +1,12 @@
 # iMac19,2 internal speakers: no sound on playback
 
+> **Resolved: the speakers work** (confirmed on the iMac, 2026-12-24). This
+> investigation is from September, on Fedora's stock driver. Since
+> 2026-11-21 the image loads our patched CS8409 driver instead
+> ([the mic fix](imac19-2-mic-fix.md)), which is probably what fixed them;
+> that wasn't tested separately. If that driver is ever taken out, check the
+> speakers.
+
 ## TL;DR
 
 Built-in speaker playback produces no audible sound at all, even though the

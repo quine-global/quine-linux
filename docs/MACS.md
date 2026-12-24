@@ -10,7 +10,7 @@ linux.quineglobal.com); change both together.
 
 | Mac | State |
 |---|---|
-| iMac 21.5" 2019 (iMac19,2) | In use. Suspend is on trial ([the mic doc](imac19-2-mic-fix.md#suspend-hang-on-trial-2026-12-01)) |
+| iMac 21.5" 2019 (iMac19,2) | In use: sound, microphone and camera work. Suspend is on trial ([the mic doc](imac19-2-mic-fix.md#suspend-hang-on-trial-2026-12-01)) |
 | Other Intel Macs without a T2 chip | Untested. From about 2012 on, expected to boot (64-bit UEFI) |
 | Intel Macs with a T2 chip (most 2018-2020) | Not supported |
 | Apple silicon | Not supported; the arm64 image is for UEFI ARM machines and VMs |
@@ -36,11 +36,4 @@ Only call a model tested once someone has run Quine Linux on it.
   don't check the signature yet (README, "Signed images"). Don't claim
   verified boot, or that malware can't touch the system.
 
-## Not built, in the order it would help
-
-1. **Wi-Fi for the 2011-2015 Macs:** `broadcom-wl`'s module, built and signed
-   for our kernel as the CS8409 one is built, loaded only for the chips that
-   need it. Needs one of those Macs to test on.
-2. **More tested models:** reports from people who tried the live ISO.
-3. **Help moving files:** a guide first. A tool that imports from macOS would
-   have to read APFS or run on the Mac before the install.
+What's planned for these is in [TODO.md](../TODO.md#older-macs).

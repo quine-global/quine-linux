@@ -21,8 +21,9 @@ It's one system for whatever computer you have, and it also suits:
 
 The live ISO runs from a USB stick, so you can try it before installing.
 Under the hood it's a [bootc](https://github.com/bootc-dev/bootc) image built
-on [Aurora](https://getaurora.dev) (Universal Blue) and Fedora Kinoite. The
-rest of this file is about building and maintaining it.
+on [Aurora](https://getaurora.dev) (Universal Blue) and Fedora Kinoite. What's
+next is in [TODO.md](TODO.md). The rest of this file is about building and
+maintaining it.
 
 ## Building
 
@@ -844,8 +845,8 @@ anywhere else in this repo:
   Suspected of the iMac19,2's suspend hangs and on trial (the mic-fix doc,
   "Suspend hang").
 - [`docs/imac19-2-speaker-fix.md`](docs/imac19-2-speaker-fix.md) — the
-  internal speakers on iMac19,2 producing no sound at all; investigation and
-  prior-art writeup, no fix packaged yet.
+  internal speakers on iMac19,2, silent in September and working now: the
+  investigation, kept for reference.
 
 ## Software fork directions
 
