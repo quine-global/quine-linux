@@ -6,6 +6,11 @@ Fedora Kinoite underneath), with a live ISO that is also the installer.
 [GUIDELINES.md](GUIDELINES.md) the build/CI conventions shared with our
 other apps. This file is what you'd otherwise rediscover the hard way.
 
+**Positioning:** a general-purpose OS first. Older Intel Macs and PCs Windows
+left behind are uses it suits *as well*, never the headline. What may be
+claimed about Macs (models, Wi-Fi, keeping files, rollback) is in
+[docs/MACS.md](docs/MACS.md); check copy against it.
+
 ## Where things are
 
 - **Two repos build the image.** `quine-global/aurora` (the fork,

@@ -1,6 +1,28 @@
-# quine-linux
+# Quine Linux
 
-Quine distro of Linux based on uBlue Aurora
+A free, general-purpose desktop operating system for everyday computers. It
+has a familiar KDE Plasma desktop, apps from Flathub, and updates that arrive
+as one tested image, with the previous version kept in case you want to go
+back.
+
+**[Download](https://linux.quineglobal.com/download)** ·
+**[Website](https://linux.quineglobal.com)**
+
+It's one system for whatever computer you have, and it also suits:
+
+- **PCs that Windows 11 turns away:** a taskbar, a start menu, and no account
+  or ads.
+- **Older Intel Macs** that no longer get macOS updates. Support varies by
+  model, and some need a USB Wi-Fi adapter: see [docs/MACS.md](docs/MACS.md)
+  before installing.
+- **Computers with a small SSD and a big hard disk:** the installer can put
+  the system on one and your files and apps on the other
+  ([Installing with a data disk](#installing-with-a-data-disk)).
+
+The live ISO runs from a USB stick, so you can try it before installing.
+Under the hood it's a [bootc](https://github.com/bootc-dev/bootc) image built
+on [Aurora](https://getaurora.dev) (Universal Blue) and Fedora Kinoite. The
+rest of this file is about building and maintaining it.
 
 ## Building
 
