@@ -29,6 +29,13 @@ What works today is in [docs/MACS.md](docs/MACS.md).
       that's already ext4, XFS or Btrfs, so a Mac's hard disk has to be
       formatted by hand first.
 
+## Storage for old releases
+
+- [ ] **Archive old release images instead of deleting them.** The registry
+      keeps every `v*` image, and they add up. The plan (2026-12-28) is to add
+      storage first, hard disks connected to various nodes, then explore
+      archival options. Until then, don't delete old releases to make room.
+
 ## Licenses
 
 From the audit of 2026-12-28; what's credited where is in the README,
