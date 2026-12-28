@@ -13,11 +13,21 @@ It's one system for whatever computer you have, and it also suits:
 - **PCs that Windows 11 turns away:** a taskbar, a start menu, and no account
   or ads.
 - **Older Intel Macs** that no longer get macOS updates. Support varies by
-  model, and some need a USB Wi-Fi adapter: see [docs/MACS.md](docs/MACS.md)
-  before installing.
+  model, and Wi-Fi on many is experimental (below): see
+  [docs/MACS.md](docs/MACS.md) before installing.
 - **Computers with a small SSD and a big hard disk:** the installer can put
   the system on one and your files and apps on the other
   ([Installing with a data disk](#installing-with-a-data-disk)).
+
+> [!WARNING]
+> **Wi-Fi on Macs from about 2011-2015 is experimental.** Their Broadcom chips
+> (BCM4331, BCM4360), and the BCM4352 in some PCs, use Broadcom's own `wl`
+> driver, which we haven't tested on a real machine yet. Have Ethernet or a
+> USB Wi-Fi adapter at hand, and try Wi-Fi from the live ISO before
+> installing. Broadcom no longer maintains the driver: known security holes in
+> it stay open, and a system update can stop it working. It loads only on
+> computers with one of these chips. Details, and how to turn it off:
+> [docs/MACS.md](docs/MACS.md#broadcom-wi-fi).
 
 The live ISO runs from a USB stick, so you can try it before installing.
 Under the hood it's a [bootc](https://github.com/bootc-dev/bootc) image built
@@ -847,6 +857,10 @@ anywhere else in this repo:
 - [`docs/imac19-2-speaker-fix.md`](docs/imac19-2-speaker-fix.md) — the
   internal speakers on iMac19,2, silent in September and working now: the
   investigation, kept for reference.
+- **Broadcom Wi-Fi in 2011-2015 Macs (experimental, untested on hardware)**:
+  Broadcom's `wl`, installed but off by our Aurora fork, and turned on by
+  `overlay/usr/lib/udev/rules.d/70-quine-wl.rules` for three chips. See
+  [`docs/MACS.md`](docs/MACS.md#broadcom-wi-fi).
 
 ## Software fork directions
 
