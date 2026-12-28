@@ -3,6 +3,7 @@
 # (categories/) and its pages:
 # - appupdates/: App Updates (kcm_quine_appupdates), whether apps update when
 #   they're opened, for everyone (quine-app-updates).
+# - credits/: Credits (kcm_quine_credits), who made what's in the image.
 cmake_minimum_required(VERSION 3.16)
 project(quine-settings LANGUAGES CXX)
 
@@ -23,3 +24,4 @@ find_package(KF6 REQUIRED COMPONENTS CoreAddons KCMUtils)
 
 install(FILES categories/settings-quine.desktop DESTINATION ${KDE_INSTALL_DATADIR}/systemsettings/categories)
 add_subdirectory(appupdates)
+add_subdirectory(credits)

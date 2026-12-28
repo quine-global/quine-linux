@@ -1,0 +1,21 @@
+{
+  "projects": [
+    {"name": "Aurora and Universal Blue", "by": "the Aurora and Universal Blue contributors", "license": "Apache-2.0", "url": "https://getaurora.dev", "what": "The system Quine Linux is built on"},
+    {"name": "Fedora Linux and Fedora Kinoite", "by": "the Fedora Project", "license": "Each package's own", "url": "https://fedoraproject.org", "what": "The packages underneath, and the image Aurora starts from"},
+    {"name": "KDE Plasma and KDE's apps", "by": "the KDE community", "license": "Mostly GPL and LGPL", "url": "https://kde.org", "what": "The desktop. We ship changed versions of KWin, System Settings, Plasma's start menu, task manager and Accessibility page, kio-admin, polkit-kde and kde-gtk-config"},
+    {"name": "Homebrew", "by": "Homebrew contributors", "license": "BSD-2-Clause", "url": "https://brew.sh", "what": "The brew command, set up by Universal Blue"},
+    {"name": "bash-preexec", "by": "Ryan Caloras and contributors", "license": "MIT", "url": "https://github.com/rcaloras/bash-preexec", "what": "Shell hooks, included by Aurora"},
+    {"name": "snd-hda-codec-cs8409", "by": "Cirrus Logic, Alexander Egorenkov, daviddoll and contributors", "license": "GPL-2.0-or-later, one file GPL-2.0-only", "url": "https://github.com/egorenar/snd-hda-codec-cs8409", "what": "The sound driver for the 2019 iMac, with our changes"},
+    {"name": "PyGObject", "by": "the PyGObject developers", "license": "LGPL-2.1-or-later", "url": "https://pygobject.gnome.org", "what": "Used by our own scripts"},
+    {"name": "Titanoboa and Aurora's ISO", "by": "Universal Blue and Aurora contributors", "license": "Apache-2.0", "url": "https://github.com/ublue-os/titanoboa", "what": "How the live system is built"},
+    {"name": "Anaconda", "by": "Red Hat and the Anaconda contributors", "license": "GPL-2.0-or-later and LGPL-2.1-or-later", "url": "https://github.com/rhinstaller/anaconda", "what": "The installer, with our Data disk step"}
+  ],
+  "acknowledgements": [
+    "This product includes software developed by the OpenSSL Project for use in the OpenSSL Toolkit (https://www.openssl.org/).",
+    "This product includes PHP software, freely available from http://www.php.net/software/ (parts of MariaDB).",
+    "This product includes software developed by the University of California, Berkeley and its contributors.",
+    "This product includes software developed by the Apache Software Foundation (https://www.apache.org/).",
+    "This software is based in part on the work of the Independent JPEG Group.",
+    "Portions of this software are copyright © The FreeType Project (https://freetype.org). All rights reserved."
+  ]
+}

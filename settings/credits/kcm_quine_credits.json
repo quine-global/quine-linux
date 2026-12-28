@@ -1,0 +1,11 @@
+{
+    "KPlugin": {
+        "Description": "The people and projects behind Quine Linux",
+        "FormFactors": ["desktop"],
+        "Icon": "help-about",
+        "Name": "Credits"
+    },
+    "X-KDE-Keywords": "credits,license,licenses,licence,copyright,attribution,authors,open source,wallpaper,artist",
+    "X-KDE-System-Settings-Parent-Category": "quine",
+    "X-KDE-Weight": 90
+}

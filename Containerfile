@@ -503,6 +503,11 @@ RUN grep -q '^priority=10$' /etc/yum.repos.d/quine-linux.repo && \
       grep -q '^fpr:*06249465F4C6A0A851211266772797169CE1D647:' && \
     rm -rf "$GNUPGHOME"
 
+# Credits (README "Credits"): who made what's in the image, for System
+# Settings' Credits page. After every step that installs or removes anything.
+COPY credits/extra.json /usr/share/quine-linux/credits-extra.json
+RUN /usr/libexec/quine-linux/build-credits
+
 # Last: the repo metadata the `updated` stage kept for the build's stages,
 # and anything since. Not part of the system.
 RUN dnf clean all && rm -rf /var/cache/libdnf5

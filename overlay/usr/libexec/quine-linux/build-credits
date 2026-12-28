@@ -1,0 +1,83 @@
+#!/usr/bin/python3
+"""Writes /usr/share/quine-linux/credits.json, what System Settings' Credits
+page shows (README "Credits"): everything in the image that somebody else
+made, by whom, and under which license. The image build runs it last, so it
+lists what's really installed. What isn't in a package comes from
+credits-extra.json (credits/extra.json in the repo), and wallpapers from
+their own metadata.json."""
+import collections
+import glob
+import json
+import os
+import subprocess
+import sys
+
+DATA = "/usr/share/quine-linux"
+RPMFILE_LICENSE = 1 << 7
+
+
+def rpm(fmt):
+    out = subprocess.run(["rpm", "-qa", "--qf", fmt], check=True, stdout=subprocess.PIPE).stdout
+    return [line.split("\t") for line in out.decode("utf-8", "replace").splitlines()]
+
+
+def packages():
+    """One entry per source package: 74 font subpackages are one credit."""
+    texts = collections.defaultdict(list)
+    for nevra, flags, path in rpm("[%{=NEVRA}\t%{FILEFLAGS}\t%{FILENAMES}\n]"):
+        if int(flags) & RPMFILE_LICENSE and os.path.isfile(path):
+            texts[nevra].append(path)
+    sources = {}
+    for nevra, name, version, licence, url, source, vendor in sorted(
+            rpm("%{NEVRA}\t%{NAME}\t%{VERSION}\t%{LICENSE}\t%{URL}\t%{SOURCERPM}\t%{VENDOR}\n")):
+        if name == "gpg-pubkey":
+            continue
+        # name-version-release.src.rpm
+        key = source.rsplit("-", 2)[0] if source.endswith(".rpm") else name
+        entry = sources.setdefault(key, {"name": key, "version": version, "licenses": [], "url": "",
+                                         "vendor": "", "packages": [], "texts": []})
+        entry["packages"].append(name)
+        if licence not in entry["licenses"]:
+            entry["licenses"].append(licence)
+        entry["url"] = entry["url"] or ("" if url == "(none)" else url)
+        entry["vendor"] = entry["vendor"] or ("" if vendor == "(none)" else vendor)
+        entry["texts"] += [t for t in texts[nevra] if t not in entry["texts"]]
+    return sorted(sources.values(), key=lambda e: e["name"].lower())
+
+
+def wallpapers():
+    found = {}
+    for path in glob.glob("/usr/share/wallpapers/*/metadata.json"):
+        real = os.path.realpath(path)
+        with open(real, encoding="utf-8") as f:
+            info = json.load(f).get("KPlugin", {})
+        found[real] = {
+            "name": info.get("Name") or os.path.basename(os.path.dirname(real)),
+            "license": info.get("License", ""),
+            "authors": [a["Name"] for a in info.get("Authors", []) if a.get("Name")],
+            # Aurora's put the artist's page where the address goes.
+            "url": next((a["Email"] for a in info.get("Authors", [])
+                         if a.get("Email", "").startswith("https://")), ""),
+        }
+    return sorted(found.values(), key=lambda w: w["name"].lower())
+
+
+def main():
+    with open(f"{DATA}/credits-extra.json", encoding="utf-8") as f:
+        extra = json.load(f)
+    credits = {**extra, "wallpapers": wallpapers(), "packages": packages()}
+    # A page that came out empty would be worse than a failed build.
+    if len(credits["packages"]) < 500 or not credits["wallpapers"]:
+        sys.exit(f"credits: only {len(credits['packages'])} packages, {len(credits['wallpapers'])} wallpapers")
+    for w in credits["wallpapers"]:
+        if not w["authors"]:
+            print(f"credits: wallpaper {w['name']} names no author", file=sys.stderr)
+    with open(f"{DATA}/credits.json", "w", encoding="utf-8") as f:
+        json.dump(credits, f, ensure_ascii=False, separators=(",", ":"))
+    untexted = [p["name"] for p in credits["packages"] if not p["texts"]]
+    print(f"credits: {len(credits['packages'])} source packages, {len(credits['wallpapers'])} wallpapers;",
+          f"{len(untexted)} mark no license file: {' '.join(untexted)}")
+
+
+if __name__ == "__main__":
+    main()

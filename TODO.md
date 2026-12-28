@@ -29,6 +29,20 @@ What works today is in [docs/MACS.md](docs/MACS.md).
       that's already ext4, XFS or Btrfs, so a Mac's hard disk has to be
       formatted by hand first.
 
+## Licenses
+
+From the audit of 2026-12-28; what's credited where is in the README,
+"Credits".
+
+- [ ] **Packages without their license text.** About 107 of 1,317 source
+      packages have none in the image (libdrm, tailscale, jxrlib and others),
+      and MIT and BSD ask for it. The build log's `credits:` line lists the
+      packages that mark no license file. Add the texts, or report it to
+      whoever packages them.
+- [ ] **Closed or unusual terms we get from Aurora:** `uld` (HP's printer
+      driver, "Proprietary"), `libfdk-aac`, `mpeghdec` and `liblc3plus`
+      (Fraunhofer). Check that we may redistribute them, or remove them.
+
 ## Proposals waiting for a decision
 
 - [ ] [App entry provenance](PROPOSALS/APP_ENTRY_PROVENANCE.md)

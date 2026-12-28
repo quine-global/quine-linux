@@ -784,6 +784,20 @@ QML System Settings module whose JSON names `quine` as its parent category.
   `com.quineglobal.app-updates.set`), which takes JSON on stdin and refuses
   anything else.
 
+- **Credits** (`settings/credits`, `kcm_quine_credits`):
+  [below](#credits).
+
+## Credits
+
+System Settings → Quine Linux → **Credits** names the people behind what's in
+the image, with licenses: many of them ask for that (the wallpapers are
+CC-BY-SA, for one). It shows `/usr/share/quine-linux/credits.json`, which
+`overlay/usr/libexec/quine-linux/build-credits` writes at the end of each
+build from the packages installed and the wallpapers' own metadata, so those
+need no upkeep. The rest is by hand, in `credits/extra.json`: **when you add
+something that isn't a package** (vendored code, artwork, a download), credit
+it there. Apps from Flatpak carry their own credits.
+
 ## App updates on launch
 
 (Where every Quine app is published and how each updates:

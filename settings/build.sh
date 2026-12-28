@@ -30,5 +30,6 @@ DESTDIR=/out cmake --install "$work" --strip
 
 # Where System Settings looks for them.
 ls -l /out/usr/lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_quine_appupdates.so \
+      /out/usr/lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_quine_credits.so \
       /out/usr/share/systemsettings/categories/settings-quine.desktop
 find /out -type f | sort
