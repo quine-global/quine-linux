@@ -39,6 +39,11 @@ From the audit of 2026-12-28; what's credited where is in the README,
       and MIT and BSD ask for it. The build log's `credits:` line lists the
       packages that mark no license file. Add the texts, or report it to
       whoever packages them.
+- [ ] **Who drew Aurora's characters?** The account pictures (echo, lumina,
+      phlip, scope, tina, vincent) and Central Package's banners name no
+      artist or license. Ask Aurora, then fix the entry in
+      `credits/extra.json`. The two Framework color profiles have no source
+      either.
 - [ ] **Closed or unusual terms we get from Aurora:** `uld` (HP's printer
       driver, "Proprietary"), `libfdk-aac`, `mpeghdec` and `liblc3plus`
       (Fraunhofer). Check that we may redistribute them, or remove them.
