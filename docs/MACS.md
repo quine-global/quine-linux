@@ -17,12 +17,27 @@ linux.quineglobal.com); change both together.
 
 Only call a model tested once someone has run Quine Linux on it.
 
+## Broadcom Wi-Fi
+
+The Wi-Fi in Macs from about 2011-2015 (BCM4331 in the 2012 Mac mini, BCM4360
+in later ones) needs Broadcom's own driver, `wl`. **Untested on a real Mac so
+far**; until it is, tell people to have Ethernet or a USB adapter at hand.
+
+- **Where it comes from:** RPM Fusion's `wl`, built and signed by Universal
+  Blue for the image's kernel, installed by our Aurora fork
+  (`build_scripts/base/02-install-common-kernel-akmods.sh`). About 1.5 MB.
+  With Secure Boot on, it needs the key the installer queues.
+- **When it loads:** only for the chips in
+  `overlay/usr/lib/udev/rules.d/70-quine-wl.rules`. It's blacklisted
+  otherwise, because it claims every PCI Wi-Fi card, and the package's own
+  blacklist of the in-tree drivers is removed.
+- **The catch:** Broadcom no longer maintains it, so its security holes stay
+  open, and a new kernel can break it.
+- **To turn it off** on one machine (say, to use b43 with its firmware):
+  `sudo ln -s /dev/null /etc/udev/rules.d/70-quine-wl.rules`, and restart.
+
 ## What's missing
 
-- **Broadcom Wi-Fi, about 2011-2015** (BCM4331 in the 2012 Mac mini, BCM4360
-  in later ones). The image (checked 2026-12-24, `0.1.20.fc45`) has
-  `brcmfmac-firmware` and `b43-openfwwf`, but neither `broadcom-wl` nor
-  `b43-firmware`, which these chips need. Use Ethernet or a USB adapter.
 - **macOS disks.** Nothing in the image reads APFS. The installer erases the
   disk it installs to, and its Data disk step takes only ext4, XFS or Btrfs,
   so files have to be copied to another drive (ExFAT) first. Don't promise

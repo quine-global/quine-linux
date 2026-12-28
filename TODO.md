@@ -7,15 +7,9 @@ go in `docs/` or `PROPOSALS/` and are linked from here.
 
 What works today is in [docs/MACS.md](docs/MACS.md).
 
-- [ ] **Wi-Fi drivers for the 2011-2015 Macs.** Their Broadcom chips (BCM4331
-      in the 2012 Mac mini, BCM4360 in later ones) need `broadcom-wl`, which
-      the image doesn't have.
-  - [ ] Build the `wl` module for our kernel and sign it, as the
-        Containerfile's `kmod-builder` does the CS8409 one.
-  - [ ] Load it only for the chips that need it, so it never takes over from
-        `brcmfmac` or `b43` on others.
-  - [ ] Have it in the live ISO too, so people can check before installing.
-  - [ ] Test on a real 2011-2015 Mac.
+- [ ] **Test Wi-Fi on a real 2011-2015 Mac**, installed and from the live ISO.
+      The image has Broadcom's `wl` driver for them
+      ([docs/MACS.md](docs/MACS.md#broadcom-wi-fi)); nobody has run it yet.
 - [ ] **iMac19,2 suspend:** finish the trial (5 long sleeps without a hang),
       then drop `quine-pm-trace`
       ([docs/imac19-2-mic-fix.md](docs/imac19-2-mic-fix.md#suspend-hang-on-trial-2026-12-01)).

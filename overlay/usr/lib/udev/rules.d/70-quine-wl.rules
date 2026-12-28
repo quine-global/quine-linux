@@ -1,0 +1,8 @@
+# Broadcom Wi-Fi chips that need Broadcom's own driver, wl (docs/MACS.md):
+#   0x4331  BCM4331, Macs from about 2011-2012 (b43 needs firmware we can't ship)
+#   0x43a0  BCM4360, Macs from about 2013-2015
+#   0x43b1  BCM4352, the same generation in PCs
+# wl is blacklisted, as it claims every PCI Wi-Fi card. driver_override keeps
+# bcma (b43's bus driver) off just these chips; every other chip is untouched.
+# Before 80-drivers.rules, which loads bcma.
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x14e4", ATTR{device}=="0x4331|0x43a0|0x43b1", ATTR{driver_override}="wl", RUN+="/usr/libexec/quine-linux/wl-bind %k"

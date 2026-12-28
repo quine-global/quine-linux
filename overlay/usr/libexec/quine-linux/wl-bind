@@ -1,0 +1,20 @@
+#!/usr/bin/bash
+# Gives a Broadcom Wi-Fi chip to the wl driver: wl-bind PCI_ADDRESS, from
+# 70-quine-wl.rules, which has set the device's driver_override.
+set -euo pipefail
+
+dev=/sys/bus/pci/devices/$1
+
+# By name, so the blacklist doesn't apply. If wl won't load (say, Secure Boot
+# without our key), hand the chip back to the in-tree drivers.
+if ! /usr/sbin/modprobe wl; then
+    echo > "$dev/driver_override"
+    echo "$1" > /sys/bus/pci/drivers_probe
+    exit 1
+fi
+
+# The initramfs has no copy of the rule, so bcma may have the chip already.
+if [[ -e $dev/driver && $(basename "$(readlink -f "$dev/driver")") != wl ]]; then
+    echo "$1" > "$dev/driver/unbind"
+fi
+[[ -e $dev/driver ]] || echo "$1" > /sys/bus/pci/drivers_probe

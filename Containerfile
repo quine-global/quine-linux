@@ -336,6 +336,21 @@ RUN set -eux; \
     test "$(realpath "$(modinfo -k "${NVR}" -n snd-hda-codec-cs8409)")" \
       = "/usr/lib/modules/${NVR}/extra/snd-hda-codec-cs8409.ko"
 
+# Broadcom's wl driver, for the Wi-Fi in 2011-2015 Macs (docs/MACS.md,
+# "Broadcom Wi-Fi"). Our Aurora fork installs it, signed by Universal Blue for
+# this kernel, and keeps it off; the overlay's 70-quine-wl.rules turns it on
+# for the chips that need it. x86_64 only: Broadcom has no other build. Stops
+# the build if the module is missing, or if a blacklist would take Wi-Fi away
+# from machines the in-tree drivers run.
+RUN set -eux; \
+    if [ "$(uname -m)" = x86_64 ]; then \
+        modinfo -k "$(rpm -q kernel-core --qf '%{VERSION}-%{RELEASE}.%{ARCH}')" -n wl; \
+        grep -qx 'blacklist wl' /usr/lib/modprobe.d/quine-wl.conf; \
+        test ! -e /usr/lib/modprobe.d/broadcom-wl-blacklist.conf; \
+    fi; \
+    test -x /usr/libexec/quine-linux/wl-bind; \
+    udevadm verify --no-style /usr/lib/udev/rules.d/70-quine-wl.rules
+
 # Our own apps, from the forge's `quine` RPM group: each repo's rpm.yml
 # builds and uploads them (quine-global/layer-wizard, dnf-package-store,
 # swap-watchdog, quine-update, quine-shutdown-screen, quine-skins). The repo is only used
