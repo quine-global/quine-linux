@@ -135,6 +135,37 @@ a Forgejo token (scope `write:repository`) of an account that may run
 Actions in those repos and this one, since the automatic token only reaches
 this repo.
 
+## Channels
+
+Installed systems follow one of two release channels, tags of
+`registry.quineglobal.com/quine-linux` (aarch64's end in `-arm64`):
+
+| Channel | Tag | Gets |
+|---|---|---|
+| **Canary** | `canary`, and its old name `latest` | every build `iso.yml` makes (each push to `main`, daily, each release), by itself |
+| **Production** | `production` | only what someone promotes from canary |
+
+- **To promote:** on the forge, **Actions → Promote to production → Run
+  workflow**. `build` is what to promote: `canary` (its newest build), a
+  release (`v0.1.20`), a commit's first 12 digits or a date. It takes
+  seconds: `.forgejo/promote.mjs` points the `production` tags at that same
+  image, so its digest and signature stay and nothing is rebuilt. First it
+  checks that both architectures' images exist, come from one commit, are
+  signed, and aren't older than production's (tick **allow older** to take
+  production back). `dry_run` only checks.
+- **To switch a computer:** System Update → **Channel**, which asks for an
+  administrator's password and downloads that channel's newest version for
+  the next restart. Production is usually older than canary, so switching to
+  it is a downgrade. Without the window:
+  `sudo systemctl start quine-update-channel@production.service`.
+- **New installs start on canary** (Taskfile.yml's `UPDATE_IMAGE`), from the
+  live ISO and the disk image alike. Systems installed before 2026-12-29
+  follow `latest`, so CI keeps moving that tag with `canary`; removing it
+  would silently stop their updates.
+- **Production isn't the `main` branch.** Every build of `main` goes to
+  canary. A release (`v*`, below) is a numbered canary build with downloads;
+  making one doesn't promote it.
+
 ## Versions
 
 The image's version (its `org.opencontainers.image.version` label, which
@@ -391,7 +422,8 @@ Drop them once Plasma ships them: the build fails when they stop applying.
 
 System Update (the one way to update), the status Kickoff's update bar
 shows (`update-check`, `quine-update-check.timer`), the post-update "Is
-everything working?" prompt and rollback, and the uupd drop-ins (no nightly
+everything working?" prompt and rollback, the switch between
+[channels](#channels), and the uupd drop-ins (no nightly
 update; skip rolled-back images; record failures) are all one package,
 [quine-global/quine-update](https://forge.in.quineglobal.com/quine-global/quine-update),
 an RPM from the forge's `quine` group (Containerfile, "Our own apps"). Its
@@ -733,8 +765,8 @@ packages.quineglobal.com/quine-packages.asc).
   to MinIO's public `sigstore/` (one file per digest, `quine-linux@sha256=<hex>/
   signature-1`). The next step checks it's served, and fails the build if
   not. Secrets: `IMAGE_SIGNING_KEY` (armored; job-level env only, never a step's: iso.yml says why) and `IMAGE_SIGNING_PASSPHRASE`.
-- **`latest` moves last**: CI pushes only the commit's tag, signs and checks
-  it, then copies it to `latest` and the other tags with its digest kept
+- **The channel tags move last**: CI pushes only the commit's tag, signs and checks
+  it, then copies it to `canary`, `latest` and the other tags with its digest kept
   ("Tag the signed image"). Pushing each tag separately can give one image
   several digests, of which only one is signed.
 - **The image**: `/etc/containers/policy.json` requires that signature for
@@ -745,10 +777,10 @@ packages.quineglobal.com/quine-packages.asc).
   `ostree-image-signed:…`, which is what the disk image sets up. The live
   ISO's installs follow `ostree-unverified-registry:…` (no check);
   `sudo bootc switch --enforce-container-sigpolicy
-  registry.quineglobal.com/quine-linux:latest` turns checking on for one.
+  registry.quineglobal.com/quine-linux:<channel>` turns checking on for one.
 - **Before signing existed** (until 2026-11-21) a disk-image install couldn't
   update at all: it demanded a signature nobody made. Such a machine needs,
-  once, `sudo bootc switch registry.quineglobal.com/quine-linux:latest`
+  once, `sudo bootc switch registry.quineglobal.com/quine-linux:canary`
   (unverified), and after updating to a signed image, optionally the
   `--enforce-container-sigpolicy` switch above.
 

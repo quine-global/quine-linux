@@ -11,7 +11,7 @@ stable.
 |---|---|---|
 | **Fedora** | Every package, and the source for each | Updates go stable in batches through Bodhi, most days. Mirrors pick each push up over the following hours. |
 | **Universal Blue / Aurora** (our fork, `quine-global/aurora`) | A tested image: Kinoite plus Aurora's package set, and a signed kernel with prebuilt modules (akmods) | `stable` is a snapshot, rebuilt on Aurora's schedule after its own testing. It trails Fedora by days. |
-| **Us** (`Containerfile`) | Our overlay, our apps, and patched builds of parts of Plasma (Kickoff, libtaskmanager) and of a kernel module (CS8409) | Every push to `main` and daily, published straight to every machine. |
+| **Us** (`Containerfile`) | Our overlay, our apps, and patched builds of parts of Plasma (Kickoff, libtaskmanager) and of a kernel module (CS8409) | Every push to `main` and daily, published straight to every machine on the canary channel; production gets the builds we promote (README "Channels"). |
 
 Each layer is fine on its own. The trouble is where they meet, because they
 move at different speeds.
@@ -80,8 +80,8 @@ riskier the eventual bump. A pin is only as good as the archive behind it.
    longer carry.
 6. **Fix forward, fast.** A daily build means breakage shows up within a day
    of the upstream change that caused it, while the change is small and
-   fresh. Users get the same speed in reverse: every fix reaches every
-   machine on its next update. Their safety net is bootc: the previous
+   fresh. Users get the same speed in reverse: on canary, every fix
+   reaches every machine on its next update. Their safety net is bootc: the previous
    system stays installed, and `update-confirm` offers to roll back after an
    update.
 
@@ -107,10 +107,11 @@ The same building blocks, used to hold still and move deliberately:
 3. **Mirror what we patch.** Forge mirrors of `plasma-workspace` (like our
    `plasma-desktop` fork for Kickoff) give us any version's source,
    permanently, from our own infrastructure.
-4. **Two channels.** Builds of the latest go to a `testing` tag. A build is
-   promoted to `stable`, which is what installed systems follow, only after
-   the VM test passes and it has run on our own machines for a while.
-   Promotion re-tags the already-built image: nothing is rebuilt.
+4. **Lean on the two channels** (since 2026-12-29, README "Channels").
+   Builds go to `canary`, and promotion to `production` re-tags the
+   already-built image. What's left for stability: require the VM test and
+   some time on our own machines before promoting, and make production what
+   new installs follow.
 5. **Follow Aurora instead of overtaking it.** Drop the `updated` stage,
    or limit it to `dnf upgrade --security`, so we ship Aurora's tested
    package set plus security fixes.

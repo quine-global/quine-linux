@@ -8,11 +8,11 @@ vars:
   # Override with a local build of the fork (BASE_IMAGE=localhost/aurora:stable,
   # see README) or stock upstream (BASE_IMAGE=ghcr.io/ublue-os/aurora:stable).
   BASE_IMAGE: forge.in.quineglobal.com/quine-global/aurora:stable
-  # What installed systems follow for updates: Aurora's uupd.timer stages
-  # whatever is newest there daily, for the next boot. Our own name, so it
+  # What new installs follow for updates: the canary channel, every build;
+  # System Update can switch to production (README "Channels"). Our own name, so it
   # outlives where the images are stored: today a pull-only proxy to the
   # forge's registry (petersweb-infra nixos/edge.nix), where iso.yml pushes.
-  UPDATE_IMAGE: registry.quineglobal.com/quine-linux:latest
+  UPDATE_IMAGE: registry.quineglobal.com/quine-linux:canary
   OUTPUT_DIR: '{{.ROOT_DIR}}/output'
   # bootc-image-builder's working store (build-disk-image), removed after.
   BIB_STORE: '{{.ROOT_DIR}}/output/.bib-store'

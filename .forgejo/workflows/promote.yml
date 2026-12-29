@@ -1,0 +1,55 @@
+name: Promote to production
+
+# Makes a build that's on the canary channel the production channel's: the
+# only way anything reaches production (README "Channels"). iso.yml publishes
+# every build to canary by itself. Run it from Actions → Promote to production
+# → Run workflow.
+#
+# It moves the image's `production` and `production-arm64` tags to the build,
+# the same signed image, nothing rebuilt (.forgejo/promote.mjs, which checks
+# it first). It takes seconds.
+#
+# Secret: REGISTRY_TOKEN, as for iso.yml (package write access). Variable
+# (optional): REGISTRY_USER, its owner (default: the actor).
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: 'What to promote: canary (its newest), a release (v0.1.20), a commit (12 digits) or a date (20261229)'
+        type: string
+        default: canary
+      arch:
+        description: Architectures
+        type: choice
+        options: [both, amd64, arm64]
+        default: both
+      allow_older:
+        description: Allow a build older than production's (to take production back)
+        type: boolean
+        default: false
+      dry_run:
+        description: Only check it, and say what it would do
+        type: boolean
+        default: false
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    # Not runner-x86-linux: it runs one job at a time, and an image build
+    # keeps it busy for 3 hours. This needs only node.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: https://forge.in.quineglobal.com/quine-global/mirror-actions-checkout@v4
+      - name: Point production at the build
+        env:
+          BUILD: ${{ inputs.build }}
+          ARCH: ${{ inputs.arch }}
+          ALLOW_OLDER: ${{ inputs.allow_older }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          REGISTRY_USER: ${{ vars.REGISTRY_USER || github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: node .forgejo/promote.mjs

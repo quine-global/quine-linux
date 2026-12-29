@@ -7,7 +7,7 @@
 ARG BASE_IMAGE=localhost/quine-linux
 # What the installer puts on disk, from the registry, and what installed
 # systems then update from (Taskfile.yml's UPDATE_IMAGE).
-ARG PAYLOAD_IMAGE=registry.quineglobal.com/quine-linux:latest
+ARG PAYLOAD_IMAGE=registry.quineglobal.com/quine-linux:canary
 # Where to pull it from instead, under another name for the same image
 # (build.sh); empty: PAYLOAD_IMAGE itself.
 ARG PAYLOAD_PULL=

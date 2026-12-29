@@ -23,10 +23,14 @@ claimed about Macs (models, Wi-Fi, keeping files, rollback) is in
   it. Newer than Aurora has tested is fine: fix what breaks. Why, and the
   stable alternative: [docs/UPSTREAM.md](docs/UPSTREAM.md).
 - **Published as** `forge.in.quineglobal.com/quine-global/quine-linux`
-  (`latest`, `latest-arm64`, date and commit tags). Installed systems follow
-  `registry.quineglobal.com/quine-linux:latest` (the same image, a pull-only
-  name). There's one channel: every build of `main` reaches every machine;
-  release tags only make downloads and a Forgejo release.
+  (channel, date and commit tags; arm64's end in `-arm64`). Installed
+  systems pull `registry.quineglobal.com/quine-linux` (the same image, a
+  pull-only name) on one of two channels (README "Channels"): **canary**
+  (`canary`, and its old name `latest`, which older installs follow: never
+  drop it) gets every build; **production** moves only when someone runs
+  Actions → **Promote to production** (`promote.yml`), never by itself or by
+  hand. New installs start on canary; System Update switches. Release tags
+  only make downloads and a Forgejo release.
 - **The live ISO** (`live/`): `live/Containerfile` + `build.sh` turn the image
   into a live system; `titanoboa-build-iso.sh` is titanoboa's script with one
   marked change (MokManager in `EFI/BOOT/`). The installer is Anaconda's web

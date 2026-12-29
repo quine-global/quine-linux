@@ -12,7 +12,7 @@ outside download comes from one of these.
 
 | Host | What | Notes |
 |---|---|---|
-| `registry.quineglobal.com` | Quine Linux's OS image (`registry.quineglobal.com/quine-linux:latest`) | Pull-only door to the forge's container registry; installed systems update from it |
+| `registry.quineglobal.com` | Quine Linux's OS image (`registry.quineglobal.com/quine-linux`, channels `:canary` and `:production`) | Pull-only door to the forge's container registry; installed systems update from it |
 | `flatpak.quineglobal.com` | Quine Linux's Flatpak repo | OSTree, collection `com.quineglobal.Flatpak`, branch `stable`, signed with `D8A7EB83CA7D77EFF171D12A98815AFF3222E41B`. Every install has it as the `quine` remote (`overlay/etc/flatpak/remotes.d/quine.flatpakrepo`) |
 | `packages.quineglobal.com` | apt and dnf repos (Hyper's, for now) | `/hyper/deb` (suites `stable`, `canary`), `/hyper/rpm/{stable,canary}/`, signed with `06249465F4C6A0A851211266772797169CE1D647` (`/quine-packages.asc`). Filled from each GitHub release of Hyper by itself |
 | `git.quineglobal.com` | Read-only git, including the Homebrew tap (`quine-global/homebrew-tap`) | The tap holds the `quine-hyper` and `quintodrome` casks and the Sparkle appcasts (`appcasts/*.xml`) the Mac apps read |
@@ -25,7 +25,7 @@ outside download comes from one of these.
 
 | What | Installed from | Updates |
 |---|---|---|
-| Quine Linux itself | registry (bootc) | When someone runs System Update (`quine-update`, or the update bar's Update Now), through Aurora's `uupd`; no nightly update (README "System Update") |
+| Quine Linux itself | registry (bootc), on the canary channel (every build) or production (promoted ones; README "Channels") | When someone runs System Update (`quine-update`, or the update bar's Update Now), through Aurora's `uupd`; no nightly update (README "System Update") |
 | Flatpak apps (ours and Flathub's) | `flatpak.quineglobal.com`, Flathub | **When opened**: `quine-app-updates` checks the app's repo and installs a newer version before it starts (README "App updates on launch") |
 | Our RPM apps (layer-wizard, dnf-package-store, swap-watchdog) | the forge's `quine` RPM group, built into the image | With the image |
 | Our builds of Fedora packages (qtermwidget) | `packages.quineglobal.com/quine-linux/rpm/` (the forge's `quine` group), a repo every machine has with priority, so they replace Fedora's (README "Our RPM repo"); built daily by quine-linux's `qtermwidget.yml` | With dnf/rpm-ostree, like Fedora's packages |

@@ -10,7 +10,7 @@
 # where 0.1.9 is the newest release, 20261211 the build's date (UTC), .1 its
 # number that day (one more than the version the registry's latest<suffix>
 # has, if that's from the same release and day) and fc45 the Fedora release,
-# as in RPMs' release tags. Every build of main reaches every machine, so a
+# as in RPMs' release tags. Every build reaches the canary channel, so a
 # build between releases needs a name too.
 #
 # Usage: image-version.sh <base image> [tag-suffix]  (-arm64 for the arm64
