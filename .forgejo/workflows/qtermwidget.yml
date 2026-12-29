@@ -36,7 +36,8 @@ jobs:
             runner: runner-x86-linux
             tag: latest
           - arch: arm64
-            runner: runner-arm64-linux
+            # Either arm64 host runner, whichever is free.
+            runner: runner-arm64-linux-small
             tag: latest-arm64
     runs-on: ${{ matrix.runner }}
     steps:
