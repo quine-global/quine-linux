@@ -108,6 +108,13 @@ tasks:
     cmds:
       # Not a dep: deps run before preconditions, and this should fail fast.
       - task: build-image
+      - task: disk-image
+
+  disk-image:
+    desc: >-
+      build-disk-image without building the image: from the local
+      quine-linux as it is (promote.yml: the promoted image, pulled).
+    cmds:
       - task: export-to-storage
         vars: { IMAGES: "{{.IMAGE}}" }
       # An install follows the image name its disk was built from for
@@ -175,6 +182,13 @@ tasks:
         msg: The live ISO tasks need podman (they mount the image into Titanoboa's container).
     cmds:
       - task: build-image
+      - task: live-iso
+
+  live-iso:
+    desc: >-
+      build-live-iso without building the image: from the local quine-linux
+      as it is (promote.yml: the promoted image, pulled).
+    cmds:
       - task: build-live-image
       - mkdir -p {{.OUTPUT_DIR}}/live
       - >-

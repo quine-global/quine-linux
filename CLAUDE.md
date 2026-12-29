@@ -29,7 +29,9 @@ claimed about Macs (models, Wi-Fi, keeping files, rollback) is in
   (`canary`, and its old name `latest`, which older installs follow: never
   drop it) gets every build; **production** moves only when someone runs
   Actions → **Promote to production** (`promote.yml`), never by itself or by
-  hand. New installs start on canary; System Update switches. Release tags
+  hand. That run also builds production's own ISO and disk image, which the
+  website offers by default (`production-media.sh`). Other installs start on
+  canary; System Update switches. Release tags
   only make downloads and a Forgejo release.
 - **The live ISO** (`live/`): `live/Containerfile` + `build.sh` turn the image
   into a live system; `titanoboa-build-iso.sh` is titanoboa's script with one

@@ -7,10 +7,12 @@ name: Promote to production
 #
 # It moves the image's `production` and `production-arm64` tags to the build,
 # the same signed image, nothing rebuilt (.forgejo/promote.mjs, which checks
-# it first). It takes seconds.
+# it first). It takes seconds. Then each architecture's runner builds
+# production's downloads from it, which the website offers (1-2 hours, once
+# the runner is free): .forgejo/production-media.sh.
 #
-# Secret: REGISTRY_TOKEN, as for iso.yml (package write access). Variable
-# (optional): REGISTRY_USER, its owner (default: the actor).
+# Secrets: REGISTRY_TOKEN, MINIO_SECRET_KEY and the rest as for iso.yml.
+# Variable (optional): REGISTRY_USER, the token's owner (default: the actor).
 
 on:
   workflow_dispatch:
@@ -33,18 +35,20 @@ on:
         type: boolean
         default: false
 
-concurrency:
-  group: promote
-  cancel-in-progress: false
+# No concurrency group: taking production back must not wait for the last
+# promotion's downloads to build.
 
 jobs:
   promote:
     # Not runner-x86-linux: it runs one job at a time, and an image build
     # keeps it busy for 3 hours. This needs only node.
     runs-on: ubuntu-latest
+    outputs:
+      promoted: ${{ steps.promote.outputs.promoted }}
     steps:
       - uses: https://forge.in.quineglobal.com/quine-global/mirror-actions-checkout@v4
       - name: Point production at the build
+        id: promote
         env:
           BUILD: ${{ inputs.build }}
           ARCH: ${{ inputs.arch }}
@@ -52,4 +56,64 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
           REGISTRY_USER: ${{ vars.REGISTRY_USER || github.actor }}
           REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
-        run: node .forgejo/promote.mjs
+        run: |
+          node .forgejo/promote.mjs
+          [ "$DRY_RUN" = true ] || echo "promoted=true" >>"$GITHUB_OUTPUT"
+
+  downloads:
+    needs: promote
+    if: needs.promote.outputs.promoted == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        # As iso.yml's. Both, whichever was promoted: one whose downloads
+        # are already production's has nothing to do.
+        include:
+          - runner: runner-x86-linux
+            arch: x86_64
+            tag-suffix: ''
+            arch-vars: PLATFORM=linux/amd64 TARGET_ARCH=amd64
+          - runner: runner-arm64-linux
+            arch: aarch64
+            tag-suffix: -arm64
+            arch-vars: PLATFORM=linux/arm64 TARGET_ARCH=arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 300
+    env:
+      REGISTRY: forge.in.quineglobal.com
+      IMAGE: forge.in.quineglobal.com/quine-global/quine-linux
+      # What these downloads' installs follow.
+      UPDATE_IMAGE: registry.quineglobal.com/quine-linux:production${{ matrix.tag-suffix }}
+      SUFFIX: ${{ matrix.tag-suffix }}
+      ARCH: ${{ matrix.arch }}
+      ARCH_VARS: ${{ matrix.arch-vars }}
+      MINIO_ENDPOINT: ${{ vars.MINIO_ENDPOINT || 'https://s3.quineglobal.com' }}
+      MINIO_BUCKET: ${{ vars.MINIO_BUCKET || 'quine-linux' }}
+      RCLONE_CONFIG_STORE_TYPE: s3
+      RCLONE_CONFIG_STORE_PROVIDER: Minio
+      RCLONE_CONFIG_STORE_ENDPOINT: ${{ vars.MINIO_ENDPOINT || 'https://s3.quineglobal.com' }}
+      RCLONE_STATS: 30s
+      RCLONE_STATS_ONE_LINE: "true"
+      RCLONE_STATS_LOG_LEVEL: NOTICE
+    steps:
+      - uses: https://forge.in.quineglobal.com/quine-global/mirror-actions-checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Remove what failed builds left behind
+        run: .forgejo/clean-runner.sh
+      - name: Log in to the registry
+        env:
+          REGISTRY_USER: ${{ vars.REGISTRY_USER || github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: printf %s "$REGISTRY_TOKEN" | podman login "$REGISTRY" -u "$REGISTRY_USER" --password-stdin
+      - name: Build and upload production's downloads
+        env:
+          RCLONE_CONFIG_STORE_ACCESS_KEY_ID: ${{ vars.MINIO_ACCESS_KEY || secrets.MINIO_ACCESS_KEY }}
+          RCLONE_CONFIG_STORE_SECRET_ACCESS_KEY: ${{ secrets.MINIO_SECRET_KEY }}
+        run: .forgejo/production-media.sh
+      - name: Clean up
+        if: always()
+        run: |
+          rm -rf output release
+          podman logout "$REGISTRY" || true
+          .forgejo/clean-runner.sh

@@ -17,9 +17,9 @@ outside download comes from one of these.
 | `packages.quineglobal.com` | apt and dnf repos (Hyper's, for now) | `/hyper/deb` (suites `stable`, `canary`), `/hyper/rpm/{stable,canary}/`, signed with `06249465F4C6A0A851211266772797169CE1D647` (`/quine-packages.asc`). Filled from each GitHub release of Hyper by itself |
 | `git.quineglobal.com` | Read-only git, including the Homebrew tap (`quine-global/homebrew-tap`) | The tap holds the `quine-hyper` and `quintodrome` casks and the Sparkle appcasts (`appcasts/*.xml`) the Mac apps read |
 | `forge.in.quineglobal.com/<owner>/<repo>/releases/download/…` | Release files of public repos on the forge | The one public path on the forge: Quintodrome's appcasts and cask link here |
-| `s3.quineglobal.com` | Quine Linux ISOs and disk images (`quine-linux/releases/<tag>/`), and the Flatpak repo's storage | Anonymous download on `releases/` and `flatpak/` only |
+| `s3.quineglobal.com` | Quine Linux ISOs and disk images (`quine-linux/releases/<tag>/`; production's in `releases/production/`), and the Flatpak repo's storage | Anonymous download on `releases/` and `flatpak/` only |
 | `github.com/quine-global/*` | Mirrors of our repos; Hyper's releases | Hyper's installers and packages are downloaded from GitHub releases |
-| `linux.quineglobal.com` | The website | |
+| `linux.quineglobal.com` | The website | Offers production's downloads, read from `releases/production/<arch>.json`, unless the visitor picks canary (the forge's releases) |
 
 ## What updates how
 

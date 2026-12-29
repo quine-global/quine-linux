@@ -153,13 +153,21 @@ Installed systems follow one of two release channels, tags of
   checks that both architectures' images exist, come from one commit, are
   signed, and aren't older than production's (tick **allow older** to take
   production back). `dry_run` only checks.
+- **Production's downloads** are then built from that image by the same run
+  (1-2 hours, once each runner is free; `.forgejo/production-media.sh`): a
+  live ISO and disk image per architecture whose installs follow
+  production, in MinIO's `releases/production/`, replacing the last ones.
+  The website offers these unless the visitor picks canary, which gets the
+  releases below. If one failed, promote the same build again: it makes
+  only what's missing.
 - **To switch a computer:** System Update → **Channel**, which asks for an
   administrator's password and downloads that channel's newest version for
   the next restart. Production is usually older than canary, so switching to
   it is a downgrade. Without the window:
   `sudo systemctl start quine-update-channel@production.service`.
-- **New installs start on canary** (Taskfile.yml's `UPDATE_IMAGE`), from the
-  live ISO and the disk image alike. Systems installed before 2026-12-29
+- **New installs follow the channel they were downloaded from:** production
+  from its downloads, canary from everything else (releases, daily builds;
+  Taskfile.yml's `UPDATE_IMAGE`). Systems installed before 2026-12-29
   follow `latest`, so CI keeps moving that tag with `canary`; removing it
   would silently stop their updates.
 - **Production isn't the `main` branch.** Every build of `main` goes to
