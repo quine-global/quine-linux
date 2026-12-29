@@ -111,6 +111,7 @@ claimed about Macs (models, Wi-Fi, keeping files, rollback) is in
   amd64 on `runner-x86-linux` (zeus VM) and arm64 on `runner-arm64-linux`
   (a Tart VM on the Mac mini or on the secondary Mac, whichever is free): image, qcow2, live ISO, uploads to MinIO
   (`s3.quineglobal.com`, bucket `quine-linux`). A build takes ~3 hours.
+  An empty commit doesn't start one (`paths-ignore` needs a changed file).
   Concurrency is per ref: a push to `main` cancels the running `main` build,
   not a tag build.
 - Put `[skip ci]` in a commit that can't change the image (docs, the VM
