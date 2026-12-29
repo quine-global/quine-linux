@@ -109,7 +109,7 @@ claimed about Macs (models, Wi-Fi, keeping files, rollback) is in
 
 - `iso.yml`: every push to `main`, every `v*` tag, daily at 07:00 UTC (after any build still running). Builds
   amd64 on `runner-x86-linux` (zeus VM) and arm64 on `runner-arm64-linux`
-  (Tart VM on the Mac mini): image, qcow2, live ISO, uploads to MinIO
+  (a Tart VM on the Mac mini or on the secondary Mac, whichever is free): image, qcow2, live ISO, uploads to MinIO
   (`s3.quineglobal.com`, bucket `quine-linux`). A build takes ~3 hours.
   Concurrency is per ref: a push to `main` cancels the running `main` build,
   not a tag build.
