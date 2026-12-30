@@ -19,6 +19,14 @@ What works today is in [docs/MACS.md](docs/MACS.md).
       whether a tool is worth it (nothing in the image reads APFS).
 - [ ] **Macs with a T2 chip:** find out what they'd need (keyboard, trackpad,
       Wi-Fi and sound all go through drivers we don't ship).
+      Look at the t2linux project's kernel patches and firmware steps first.
+- [ ] **Macs with an Apple chip (M1 or later):** find out what support would
+      take, starting from Asahi Linux and Fedora Asahi Remix: which models they
+      cover, their startup setup, and whether their kernel and drivers can go
+      into our aarch64 image. Then decide whether it's worth it. Until then
+      docs/MACS.md and linux.quineglobal.com/macs say it can't be installed.
+- [ ] **Quine Linux in a virtual machine on an Apple chip Mac:** try the
+      aarch64 image in one, and say on the site if it works.
 
 ## Installer and updates
 
