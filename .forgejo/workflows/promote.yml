@@ -78,7 +78,7 @@ jobs:
             tag-suffix: -arm64
             arch-vars: PLATFORM=linux/arm64 TARGET_ARCH=arm64
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 300
+    timeout-minutes: 1380 # as iso.yml's
     env:
       REGISTRY: forge.in.quineglobal.com
       IMAGE: forge.in.quineglobal.com/quine-global/quine-linux
