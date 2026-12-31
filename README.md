@@ -46,12 +46,9 @@ The image is built in two repos:
   have to happen *inside* Aurora's build (its package set, build scripts,
   the Kinoite base it starts from) go there, as commits on the fork.
 - **This repo's `Containerfile`**, which builds the quine-linux bootc image
-  on top of that. It first upgrades Aurora to Fedora's latest packages (the
-  `updated` stage, every build): Quine Linux is bleeding edge, ahead of
-  what Aurora's `stable` has caught up to, and we fix what breaks. The
-  kernel stays Aurora's, signed and paired with Universal Blue's prebuilt
-  kernel modules; the initramfs is rebuilt from the upgraded packages.
-  Why, and what we'd do to be stable instead: [docs/UPSTREAM.md](docs/UPSTREAM.md).
+  on top of that. The Aurora it uses is locked by digest in
+  `aurora/Containerfile`, kernel and Fedora packages included. Dependabot
+  opens a pull request for a newer one, and merging it is the upgrade.
   Then it layers in everything under `overlay/`, plus a
   `kmod-builder` stage that compiles the CS8409 mic-fix kernel module (see
   [Hardware-specific patches](#hardware-specific-patches) below). Anything a
@@ -99,7 +96,7 @@ list what's available. Notably:
 Equivalently, by hand:
 
 ```sh
-sudo podman build -t quine-linux -f Containerfile .
+sudo podman build -t quine-linux --build-arg BASE_IMAGE=forge.in.quineglobal.com/quine-global/aurora:stable -f Containerfile .
 ```
 
 To build the Aurora fork yourself (Linux, with buildah, cpp, just >= 1.46,
@@ -142,7 +139,7 @@ Installed systems follow one of two release channels, tags of
 
 | Channel | Tag | Gets |
 |---|---|---|
-| **Canary** | `canary`, and its old name `latest` | every build `iso.yml` makes (each push to `main`, daily, each release), by itself |
+| **Canary** | `canary`, and its old name `latest` | every build `iso.yml` makes (each push to `main`, each release), by itself |
 | **Production** | `production` | only what someone promotes from canary |
 
 - **To promote:** on the forge, **Actions → Promote to production → Run
@@ -166,7 +163,7 @@ Installed systems follow one of two release channels, tags of
   it is a downgrade. Without the window:
   `sudo systemctl start quine-update-channel@production.service`.
 - **New installs follow the channel they were downloaded from:** production
-  from its downloads, canary from everything else (releases, daily builds;
+  from its downloads, canary from everything else (releases, other builds;
   Taskfile.yml's `UPDATE_IMAGE`). Systems installed before 2026-12-29
   follow `latest`, so CI keeps moving that tag with `canary`; removing it
   would silently stop their updates.

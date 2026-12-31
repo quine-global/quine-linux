@@ -1,9 +1,8 @@
 # Keeping up with upstream
 
 Quine Linux is built from other people's moving parts. This is how they
-move, what that breaks, and how we've chosen to live with it: bleeding
-edge, fixing forward. At the end: what we'd do instead if we wanted to be
-stable.
+move, what that breaks, and how we've chosen to live with it. At the
+end: what we'd do to be more stable still.
 
 ## The layers
 
@@ -11,7 +10,7 @@ stable.
 |---|---|---|
 | **Fedora** | Every package, and the source for each | Updates go stable in batches through Bodhi, most days. Mirrors pick each push up over the following hours. |
 | **Universal Blue / Aurora** (our fork, `quine-global/aurora`) | A tested image: Kinoite plus Aurora's package set, and a signed kernel with prebuilt modules (akmods) | `stable` is a snapshot, rebuilt on Aurora's schedule after its own testing. It trails Fedora by days. |
-| **Us** (`Containerfile`) | Our overlay, our apps, and patched builds of parts of Plasma (Kickoff, libtaskmanager) and of a kernel module (CS8409) | Every push to `main` and daily, published straight to every machine on the canary channel; production gets the builds we promote (README "Channels"). |
+| **Us** (`Containerfile`) | Our overlay, our apps, and patched builds of parts of Plasma (Kickoff, libtaskmanager) and of a kernel module (CS8409) | Every push to `main`, published straight to every machine on the canary channel; production gets the builds we promote (README "Channels"). |
 
 Each layer is fine on its own. The trouble is where they meet, because they
 move at different speeds.
@@ -58,37 +57,16 @@ riskier the eventual bump. A pin is only as good as the archive behind it.
 | Container tags (`aurora:stable`) | Move; old digests vanish once nothing refers to them |
 | Our Pulp mirrors | Today they mirror upstream exactly (`mirror_content_only`), so they drop old versions when upstream does |
 
-## Our strategy: bleeding edge, fix forward
+## Our strategy: new, but only on purpose
 
-1. **Track Fedora's latest, every build.** The `Containerfile`'s first stage,
-   `updated`, upgrades Aurora to Fedora's newest packages before anything
-   else. What we ship is never older than Fedora, so whatever we need the
-   source of is always in Fedora's repos. Shipping combinations Aurora
-   hasn't tested yet is accepted: what breaks, we fix.
-2. **Except the kernel.** It comes signed from Universal Blue together with
-   its prebuilt modules; upgrading it alone would break them. It moves when
-   Aurora's `stable` moves.
-3. **One snapshot per build.** The `updated` stage keeps its repo metadata,
-   so every later stage resolves against the same picture of Fedora
-   instead of whichever mirror it lands on. The final stage throws it away.
-4. **Build our patches against exactly what ships.** Every builder stage
-   starts `FROM updated`, and pins its `-devel` packages to the installed
-   versions. If a new Plasma moves the code a patch touches, the build stops
-   and says so; we update the patch.
-5. **When something old is needed anyway, go to the source of record.** The
-   libtaskmanager build falls back to Koji for a source RPM the repos no
-   longer carry.
-6. **Fix forward, fast.** A daily build means breakage shows up within a day
-   of the upstream change that caused it, while the change is small and
-   fresh. Users get the same speed in reverse: on canary, every fix
-   reaches every machine on its next update. Their safety net is bootc: the previous
-   system stays installed, and `update-confirm` offers to roll back after an
-   update.
+Our Aurora fork takes Fedora's updates in every daily build. Quine Linux is
+built on one of those builds, locked by digest in `aurora/Containerfile`, and
+moves when Dependabot's pull request for a newer one is merged (until
+2026-12-31, every build took the newest of everything). Builder stages hold
+the locked packages at their versions, so our patches are built against
+exactly what ships.
 
-The price: we ship what nobody has tested together before, our users find
-some of the problems before we do, and a bad upstream day becomes our bad
-day. For a system that wants new hardware support and new Plasma features
-the week they land, that's the trade we've chosen.
+The price: a security fix waits for someone to merge it.
 
 ## If we wanted to be stable instead
 
@@ -112,12 +90,10 @@ The same building blocks, used to hold still and move deliberately:
    already-built image. What's left for stability: require the VM test and
    some time on our own machines before promoting, and make production what
    new installs follow.
-5. **Follow Aurora instead of overtaking it.** Drop the `updated` stage,
-   or limit it to `dnf upgrade --security`, so we ship Aurora's tested
+5. **Follow Aurora instead of overtaking it.** Drop our fork's
+   `dnf upgrade`, or limit it to `dnf upgrade --security`, so we ship Aurora's tested
    package set plus security fixes.
-6. **Bump on purpose.** Snapshot moves become reviewed changes, like the
-   image pins in petersweb-infra: a PR that says what changed, tested
-   before it merges.
+6. **Bump on purpose.** Done: `aurora/Containerfile`.
 
 Most of this infrastructure already exists (Pulp, the forge's registry and
 mirrors, the VM test). Being stable would mostly mean wiring the build to

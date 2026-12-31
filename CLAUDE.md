@@ -17,11 +17,9 @@ claimed about Macs (models, Wi-Fi, keeping files, rollback) is in
   published as `forge.in.quineglobal.com/quine-global/aurora:stable`
   and `:stable-arm64`) for changes *inside* Aurora's build; this repo's
   `Containerfile` for everything a `RUN` on top can do. Prefer this repo.
-- **Bleeding edge:** the Containerfile's `updated` stage upgrades Aurora to
-  Fedora's latest (all but the kernel, which pairs with Universal Blue's
-  prebuilt kmods) and rebuilds the initramfs; every other stage builds FROM
-  it. Newer than Aurora has tested is fine: fix what breaks. Why, and the
-  stable alternative: [docs/UPSTREAM.md](docs/UPSTREAM.md).
+- **Aurora is locked** by digest in `aurora/Containerfile`: the kernel and
+  Fedora's packages move only when Dependabot's pull request for it is
+  merged. Fedora's daily updates go into the Aurora fork's build.
 - **Published as** `forge.in.quineglobal.com/quine-global/quine-linux`
   (channel, date and commit tags; arm64's end in `-arm64`). Installed
   systems pull `registry.quineglobal.com/quine-linux` (the same image, a
@@ -107,7 +105,7 @@ claimed about Macs (models, Wi-Fi, keeping files, rollback) is in
 
 ## CI (`.forgejo/workflows/`)
 
-- `iso.yml`: every push to `main`, every `v*` tag, daily at 07:00 UTC (after any build still running). Builds
+- `iso.yml`: every push to `main`, every `v*` tag. Builds
   amd64 on `runner-x86-linux` (zeus VM) and arm64 on `runner-arm64-linux`
   (a Tart VM on the Mac mini or on the secondary Mac, whichever is free): image, qcow2, live ISO, uploads to MinIO
   (`s3.quineglobal.com`, bucket `quine-linux`). A build takes ~3 hours.

@@ -7,6 +7,7 @@ updates:
     directories:
       - /
       - /live
+      - /aurora
   # uv, not pip: python/ is pyproject.toml with uv.lock, which pip's
   # updater doesn't read (it found no dependencies).
   - package-ecosystem: uv

@@ -1,0 +1,5 @@
+# The Aurora builds Quine Linux is built on, locked by digest: Aurora, its
+# kernel and Fedora's packages. Dependabot opens a pull request when there's a
+# newer one; merging it is the upgrade. Read by iso.yml and Taskfile.yml.
+FROM forge.in.quineglobal.com/quine-global/aurora:stable@sha256:8f3c5f3d9313119e3c79a12842f8b8c850c0693088f3933d9b53a9b013c8dea5 AS amd64
+FROM forge.in.quineglobal.com/quine-global/aurora:stable-arm64@sha256:5e50539fd85d8b075be8f9d0d3231d1d55b66ae36fa899f111f5fdcd17636e98 AS arm64

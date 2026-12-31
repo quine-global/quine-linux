@@ -13,8 +13,8 @@ name: Image, disk image and live ISO
 #
 # Once per architecture, each natively on its own runner (host mode, root
 # podman; petersweb-infra, nixos/forgejo-runner.nix): x86_64 on
-# runner-x86-linux, from aurora:stable, and aarch64 on runner-arm64-linux (a
-# Tart VM on the Mac mini), from aurora:stable-arm64. bootc-image-builder
+# runner-x86-linux, and aarch64 on runner-arm64-linux (a
+# Tart VM on the Mac mini). bootc-image-builder
 # needs a host of the image's architecture with root podman and ~30 GB of
 # free disk. aarch64's image is quine-linux:canary-arm64 (its other tags end
 # in -arm64 too), and installs follow that; its files end in -aarch64.
@@ -37,9 +37,7 @@ name: Image, disk image and live ISO
 # actor), MINIO_ENDPOINT (default https://s3.quineglobal.com), MINIO_BUCKET
 # (default quine-linux).
 
-# Also daily, two hours after quine-global/aurora's daily build, so the
-# image and ISO pick up its result. Forgejo reads the schedule from pushes to
-# main, but not from `[skip ci]` ones: after changing it, push without.
+# Not daily: a newer Aurora comes as a pull request (aurora/Containerfile).
 # A push that only changes qtermwidget's RPM (qtermwidget.yml) builds that,
 # not the image: it isn't part of it. (Forgejo ignores paths for tags.)
 on:
@@ -47,16 +45,12 @@ on:
     branches: [main]
     tags: ['v*']
     paths-ignore: ['qtermwidget/**', '.forgejo/workflows/qtermwidget.yml']
-  schedule:
-    - cron: '0 7 * * *'
   workflow_dispatch:
 
-# A push replaces the build still running for its branch. The daily build waits
-# for it instead: it killed a 2 h 40 min one seconds before its end
-# (run 301, 2026-12-20).
+# A push replaces the build still running for its branch.
 concurrency:
   group: iso-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+  cancel-in-progress: true
 
 env:
   REGISTRY: forge.in.quineglobal.com
@@ -99,7 +93,6 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 300
     env:
-      BASE_IMAGE: forge.in.quineglobal.com/quine-global/aurora:stable${{ matrix.tag-suffix }}
       # What installs of this architecture follow for updates (Taskfile.yml).
       UPDATE_IMAGE: registry.quineglobal.com/quine-linux:canary${{ matrix.tag-suffix }}
       # The tasks' architecture settings (Taskfile.yml).
@@ -119,6 +112,9 @@ jobs:
       - uses: https://forge.in.quineglobal.com/quine-global/mirror-actions-checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Read the locked Aurora
+        run: awk '$NF == "${{ matrix.arch }}" { print "BASE_IMAGE=" $2 }' aurora/Containerfile | tee -a "$GITHUB_ENV" | grep .
 
       - name: Install task, rclone, just, yq and cosign
         # Only what the runner doesn't already have: both runners have all
@@ -184,6 +180,12 @@ jobs:
               "== $img: {{.Digest}} {{.Os}}/{{.Architecture}}, {{.Size}} bytes, $((SECONDS - start))s" \
               "$img"
           done
+
+      - name: Keep the locked Aurora
+        # The registry deletes older images, but not tags that start with v
+        # (its cleanup rule).
+        if: github.ref == 'refs/heads/main'
+        run: skopeo --registries-conf /dev/null copy --preserve-digests --retry-times 5 "docker://${BASE_IMAGE/:*@/@}" "docker://${BASE_IMAGE%%:*}:v-quine-linux${{ matrix.tag-suffix }}"
 
       # The build steps retry on network errors and stalls (any fetch,
       # anywhere in the build): .forgejo/retry-on-network-error.sh.

@@ -1,37 +1,15 @@
-# Built on our Aurora fork (quine-global/aurora), which its own workflow
-# builds and publishes to this forge's registry (`stable` for x86_64,
-# `stable-arm64` for aarch64; iso.yml picks). Pass e.g.
-# --build-arg BASE_IMAGE=ghcr.io/ublue-os/aurora:stable to build on stock
-# upstream Aurora instead, or localhost/aurora:stable for a local build of
-# the fork.
-ARG BASE_IMAGE=forge.in.quineglobal.com/quine-global/aurora:stable
-
-# --- Aurora, upgraded to Fedora's latest packages. ---
-# Quine Linux is bleeding edge: it ships what Fedora has today, not only
-# what Aurora's stable has caught up to, and we fix what breaks. Every
-# stage below starts here, so the builders compile against exactly what
-# ships. The kernel stays Aurora's: it comes signed from Universal Blue's
-# akmods, paired with the prebuilt kernel modules installed with it.
-# UPDATES_STAMP (the Taskfile passes the hour) makes the layer cache redo
-# the upgrade instead of keeping the first one forever.
+# Built on the Aurora locked in aurora/Containerfile (quine-global/aurora, our
+# fork, with Fedora's updates as of its build), which the Taskfile passes.
+ARG BASE_IMAGE
 FROM ${BASE_IMAGE} AS updated
-ARG UPDATES_STAMP=unset
-RUN set -eux; \
-    echo "Fedora updates as of ${UPDATES_STAMP}"; \
-    dnf upgrade -y --refresh --exclude='kernel*'; \
-    # The repo metadata stays (the final stage drops it at its end): every
-    # stage below resolves against this same snapshot of the repos, still
-    # fresh for the whole build (Fedora's repo files: 6h for updates). Each
-    # fetching its own came from different mirrors, and a mirror that hadn't
-    # caught up with an update pushed that morning lacked the -devel
-    # packages for what this stage had installed (2026-11-16).
-    dnf clean packages; \
-    # The initramfs holds copies of systemd and friends: rebuild it from the
-    # upgraded ones, the way Universal Blue's images build theirs.
-    KVER="$(rpm -q kernel-core --qf '%{VERSION}-%{RELEASE}.%{ARCH}')"; \
-    TMPDIR=/var/tmp dracut --no-hostonly --kver "$KVER" --reproducible --zstd \
-        --add ostree -f "/usr/lib/modules/$KVER/initramfs.img"; \
-    chmod 0600 "/usr/lib/modules/$KVER/initramfs.img"
+
+# --- What the builder stages start from. ---
+# Fedora moves on while Aurora is locked, and -devel packages have to match
+# what's installed: hold everything there at its version, and take older
+# packages from Fedora's archive.
+FROM updated AS builder
+RUN dnf config-manager setopt updates-archive.enabled=1 best=0 && \
+    rpm -qa --qf '%{NAME}\n' | grep -v '^gpg-pubkey' | sort -u | xargs dnf versionlock add >/dev/null
 
 # --- Builds the out-of-tree snd-hda-codec-cs8409 module (iMac19,2 mic fix). ---
 # See docs/imac19-2-mic-fix.md and patches/snd-hda-codec-cs8409/ for the full
@@ -39,7 +17,7 @@ RUN set -eux; \
 # final image, and built FROM the same `updated` stage as the final one so the
 # kernel-devel headers installed here can never drift out of sync with the
 # kernel that actually ships below.
-FROM updated AS kmod-builder
+FROM builder AS kmod-builder
 
 RUN set -eux; \
     NVR="$(rpm -q kernel-core --qf '%{VERSION}-%{RELEASE}.%{ARCH}')"; \
@@ -74,7 +52,7 @@ RUN set -eux; \
 # one. Like kmod-builder, it's built FROM `updated` so it can't drift from
 # the Plasma it runs on. kickoff/build.sh does the build; the fork's CI runs
 # the same script on each of its commits (README, "Kickoff").
-FROM updated AS kickoff-builder
+FROM builder AS kickoff-builder
 
 COPY kickoff/ /tmp/kickoff/
 RUN /tmp/kickoff/build.sh
@@ -83,7 +61,7 @@ RUN /tmp/kickoff/build.sh
 # fork and branch as Kickoff, so the Zoom/Magnifier zoom factor takes a
 # decimal point (README, "The Accessibility page"). access/build.sh, -devel
 # pinned like kickoff-builder's. The final stage puts it over the stock one.
-FROM updated AS access-builder
+FROM builder AS access-builder
 
 COPY access/ /tmp/access/
 RUN /tmp/access/build.sh
@@ -92,7 +70,7 @@ RUN /tmp/access/build.sh
 # branch quine-v<version>, so its sidebar keeps two columns however narrow
 # the window (README, "System Settings' sidebar"). systemsettings/build.sh,
 # -devel pinned like kickoff-builder's. The final stage takes the binary.
-FROM updated AS systemsettings-builder
+FROM builder AS systemsettings-builder
 
 COPY systemsettings/ /tmp/systemsettings/
 RUN /tmp/systemsettings/build.sh
@@ -101,7 +79,7 @@ RUN /tmp/systemsettings/build.sh
 # feedback (README, "Launch feedback"). taskmanager/build.sh: Fedora's own
 # source of the plasma-workspace the image ships, plus
 # taskmanager/startup-feedback.patch, -devel pinned like kickoff-builder's.
-FROM updated AS taskmanager-builder
+FROM builder AS taskmanager-builder
 
 COPY taskmanager/ /tmp/taskmanager/
 RUN /tmp/taskmanager/build.sh
@@ -110,7 +88,7 @@ RUN /tmp/taskmanager/build.sh
 # (README, "The taskbar"): System Settings' Taskbar page and the taskbar's
 # right-click menu that opens it (taskbar/build.sh), -devel pinned like
 # taskmanager-builder's.
-FROM updated AS taskbar-builder
+FROM builder AS taskbar-builder
 
 COPY taskbar/ /tmp/taskbar/
 RUN /tmp/taskbar/build.sh
@@ -118,7 +96,7 @@ RUN /tmp/taskbar/build.sh
 # --- Builds Quine Linux's own System Settings pages (README, "Quine Linux
 # settings"): the "Quine Linux" category and its App Updates page
 # (settings/build.sh), -devel pinned like taskbar-builder's.
-FROM updated AS settings-builder
+FROM builder AS settings-builder
 
 COPY settings/ /tmp/settings/
 RUN /tmp/settings/build.sh
@@ -127,7 +105,7 @@ RUN /tmp/settings/build.sh
 # "Administrator prompts"): polkit-qt6-1, polkit-kde (the password dialog)
 # and kio-admin (Dolphin's "Act as Administrator"), each from Fedora's own
 # source RPM of the version the image ships, plus our patch in admin-auth/.
-FROM updated AS admin-auth-builder
+FROM builder AS admin-auth-builder
 
 COPY admin-auth/ /tmp/admin-auth/
 RUN /tmp/admin-auth/build.sh
@@ -136,7 +114,7 @@ RUN /tmp/admin-auth/build.sh
 # Fedora's own source RPM of the version the image ships, plus the commits on
 # quine-global/kwin's quine-v<version> branch (menus you can drag through,
 # popups that close after unlocking, no screenshot crash without a GPU).
-FROM updated AS kwin-builder
+FROM builder AS kwin-builder
 
 COPY forks/ /tmp/forks/
 COPY xdg-desktop-portal/build.sh /tmp/forks/rebuild.sh
@@ -146,7 +124,7 @@ RUN /tmp/forks/build.sh kwin kwin mirror-kde-kwin 'quine-v{V}' 'v{V}'
 # the trash folder's permissions, and are told why when trashing fails
 # (README, "The Trash portal"): Fedora's own source RPM of the version the
 # image ships, plus xdg-desktop-portal/*.patch.
-FROM updated AS xdg-desktop-portal-builder
+FROM builder AS xdg-desktop-portal-builder
 
 COPY xdg-desktop-portal/ /tmp/xdg-desktop-portal/
 RUN /tmp/xdg-desktop-portal/build.sh
@@ -154,7 +132,7 @@ RUN /tmp/xdg-desktop-portal/build.sh
 # --- Rebuilds kde-gtk-config with upstream's libadwaita colours
 # (kde-gtk-config/*.patch, from its master; README "Central Package"), the
 # same way, with xdg-desktop-portal's script. Drop once Plasma ships them.
-FROM updated AS kde-gtk-config-builder
+FROM builder AS kde-gtk-config-builder
 
 COPY xdg-desktop-portal/build.sh /tmp/rebuild.sh
 COPY kde-gtk-config/ /tmp/kde-gtk-config/
@@ -165,9 +143,9 @@ RUN /tmp/rebuild.sh kde-gtk-config /tmp/kde-gtk-config
 # (README, "Update checks with layered packages"): Fedora's own source RPM of
 # the version the image ships, plus quine-global/rpm-ostree's commits on main
 # that upstream lacks (README, "Packages built from our forks"). The clones
-# aren't cached on their own: these stages are redone whenever `updated` is,
-# which UPDATES_STAMP makes every hour.
-FROM updated AS rpm-ostree-builder
+# aren't cached on their own: CI starts each
+# build without a layer cache.
+FROM builder AS rpm-ostree-builder
 
 COPY forks/ /tmp/forks/
 COPY xdg-desktop-portal/build.sh /tmp/forks/rebuild.sh
@@ -182,7 +160,7 @@ RUN /tmp/forks/build.sh rpm-ostree rpm-ostree mirror-coreos-rpm-ostree main main
 # GLib that ship. PyGObject and pycairo have no Linux wheels on PyPI, hence
 # the compiler and -devel packages, which stay in this stage. (quine-update,
 # System Update, uses Fedora's python3-pyqt6 instead: its RPM, below.)
-FROM updated AS python-builder
+FROM builder AS python-builder
 
 RUN dnf install -y --setopt=install_weak_deps=False uv gcc pkgconf-pkg-config \
       python3-devel gobject-introspection-devel cairo-devel cairo-gobject-devel
@@ -365,7 +343,7 @@ RUN set -eux; \
 # (README "Skins").
 # Forgejo signs the repository metadata, not the packages, so dnf checks the
 # metadata (repo_gpgcheck), which pins each package's checksum.
-RUN dnf install -y \
+RUN dnf install -y --enablerepo=updates-archive --setopt=best=False \
       --repofrompath=quine,https://forge.in.quineglobal.com/api/packages/quine-global/rpm/quine \
       --setopt=quine.gpgcheck=0 --setopt=quine.repo_gpgcheck=1 \
       --setopt=quine.gpgkey=https://forge.in.quineglobal.com/api/packages/quine-global/rpm/repository.key \

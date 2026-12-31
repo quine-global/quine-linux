@@ -3,11 +3,11 @@ version: '3'
 vars:
   IMAGE: quine-linux
   LIVE_IMAGE: quine-linux-live
-  # What the Containerfile builds FROM: our Aurora fork
-  # (quine-global/aurora), built and published by that repo's workflow.
+  # What the Containerfile builds FROM: the locked build of our Aurora fork.
   # Override with a local build of the fork (BASE_IMAGE=localhost/aurora:stable,
   # see README) or stock upstream (BASE_IMAGE=ghcr.io/ublue-os/aurora:stable).
-  BASE_IMAGE: forge.in.quineglobal.com/quine-global/aurora:stable
+  BASE_IMAGE:
+    sh: awk '$NF == "amd64" { print $2 }' '{{.ROOT_DIR}}/aurora/Containerfile'
   # What new installs follow for updates: the canary channel, every build;
   # System Update can switch to production (README "Channels"). Our own name, so it
   # outlives where the images are stored: today a pull-only proxy to the
@@ -29,9 +29,8 @@ vars:
   BIB_IMAGE: ghcr.io/osbuild/bootc-image-builder:latest
   # What to build for: amd64 by default, so an arm64 host (e.g. Apple
   # Silicon) doesn't build for arm64 by accident. For arm64, pass
-  # PLATFORM=linux/arm64 TARGET_ARCH=arm64 and the arm64 base
-  # (BASE_IMAGE=forge.in.quineglobal.com/quine-global/aurora:stable-arm64),
-  # as iso.yml's arm64 job does. Disk images need a host of that architecture.
+  # PLATFORM=linux/arm64 TARGET_ARCH=arm64 and BASE_IMAGE=, the arm64 line of
+  # aurora/Containerfile, as iso.yml's arm64 job does. Disk images need a host of that architecture.
   PLATFORM: linux/amd64
   TARGET_ARCH: amd64
   SKOPEO_IMAGE: quay.io/skopeo/stable:latest
@@ -54,14 +53,10 @@ tasks:
   build-image:
     desc: >-
       Build the quine-linux bootc container image on top of BASE_IMAGE
-      (our Aurora build from the forge's registry by default), as root
+      (the locked Aurora, aurora/Containerfile, by default), as root
       (under podman this lands in root's containers-storage, which bootc and
       bootc-image-builder read; under docker, the ISO tasks copy it over).
     vars:
-      # The Containerfile's `updated` stage upgrades to Fedora's latest; a
-      # new stamp each hour makes the layer cache redo it.
-      UPDATES_STAMP:
-        sh: date -u +%Y-%m-%dT%H
       # Our commit, as the image's revision label: without it the image
       # carries Aurora's (a quine-global/aurora commit), which looks like ours
       # and isn't.
@@ -75,7 +70,6 @@ tasks:
       - >-
         {{.SUDO}} {{.CONTAINER_RUNTIME}} build --platform {{.PLATFORM}}
         --build-arg BASE_IMAGE={{.BASE_IMAGE}}
-        --build-arg UPDATES_STAMP={{.UPDATES_STAMP}}
         --label org.opencontainers.image.revision={{.REVISION}}
         --label org.opencontainers.image.version={{.VERSION}}
         --label org.opencontainers.image.source=https://git.quineglobal.com/quine-global/quine-linux
@@ -83,6 +77,7 @@ tasks:
         -t {{.IMAGE}} -f Containerfile .
     sources:
       - Containerfile
+      - aurora/Containerfile
       - overlay/**/*
       - patches/**/*
     # Done only if the image is there too: a build killed partway leaves its

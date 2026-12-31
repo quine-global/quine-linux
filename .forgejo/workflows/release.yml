@@ -34,7 +34,6 @@ name: Release
 
 on:
   schedule:
-    # After iso.yml's daily build (07:00 UTC, up to ~3 h).
     - cron: '0 10 * * *'
   workflow_dispatch:
     inputs:
