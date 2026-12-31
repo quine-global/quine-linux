@@ -380,6 +380,9 @@ New desktops get Plasma's Elarun (Containerfile), and so does the lock screen
 (`overlay/etc/xdg/kscreenlockerrc`, over Aurora's, which follows Aurora's
 current wallpaper); the login screen gets Nexus
 (`overlay/usr/lib/plasmalogin/plasmalogin.conf.d/50-quine-wallpaper.conf`).
+First-boot setup ("Welcome to Plasma Desktop") gets our own abstract gradient,
+`overlay/usr/share/quine-linux/setup-wallpaper`, in place of Aurora's current
+wallpaper (`overlay/usr/lib/tmpfiles.d/quine-setup-wallpaper.conf` says how).
 
 ### Falkon
 
