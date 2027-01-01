@@ -23,6 +23,12 @@
 #   2026-11-08 and a 9.6 GB volume (bootc-image-builder's store from before
 #   BIB_STORE) sat there for weeks, until Fedora's daily growth tipped the
 #   amd64 build into "no space left on device" (2026-11-29 to 12-01).
+# - /nix/store, when its disk is over half full: what other repos' jobs built
+#   or fetched with Nix (Hyper's Windows builds, Rust, GHC) stays there, and
+#   nothing else deletes it. On runner-x86-linux it reached 60 GB, and
+#   v0.1.24's live ISO ran out of space (2027-01-01). Not every time: those
+#   jobs then fetch or build it again. The runner's own system stays, older
+#   versions too, to roll back to.
 #
 # Kept: buildah's cache mounts (/var/tmp/buildah-cache-*, the dnf cache
 # between builds) and the other repos' build caches (/var/cache/quine-*).
@@ -46,6 +52,13 @@ tmp=(/var/tmp/container_images_storage* /var/tmp/buildah[0-9]* /var/lib/containe
 if [ ${#tmp[@]} -gt 0 ]; then
   du -sh "${tmp[@]}" 2>/dev/null || true
   rm -rf "${tmp[@]}"
+fi
+
+used=$(df --output=pcent /nix/store 2>/dev/null | tail -1 | tr -dc 0-9)
+if [ "${used:-0}" -gt 50 ]; then
+  echo "== Nix store (its disk is $used% full)"
+  # By its full path: a job's PATH has the runner's tools only.
+  /run/current-system/sw/bin/nix-store --gc 2>&1 | tail -1
 fi
 
 echo "== Free space after"
