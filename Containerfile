@@ -5,11 +5,12 @@ FROM ${BASE_IMAGE} AS updated
 
 # --- What the builder stages start from. ---
 # Fedora moves on while Aurora is locked, and -devel packages have to match
-# what's installed: hold everything there at its version, and take older
-# packages from Fedora's archive.
+# what's installed: hold Fedora's packages at their versions, and take older
+# ones from its archive. Not negativo17's (Mesa, libva): their repo is off in
+# the image, so builders swap in Fedora's.
 FROM updated AS builder
 RUN dnf config-manager setopt updates-archive.enabled=1 best=0 && \
-    rpm -qa --qf '%{NAME}\n' | grep -v '^gpg-pubkey' | sort -u | xargs dnf versionlock add >/dev/null
+    rpm -qa --qf '%{VENDOR}\t%{NAME}\n' | sed -n 's/^Fedora Project\t//p' | sort -u | xargs dnf versionlock add >/dev/null
 
 # --- Builds the out-of-tree snd-hda-codec-cs8409 module (iMac19,2 mic fix). ---
 # See docs/imac19-2-mic-fix.md and patches/snd-hda-codec-cs8409/ for the full
