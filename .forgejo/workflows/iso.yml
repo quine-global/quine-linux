@@ -91,7 +91,11 @@ jobs:
             tag-suffix: -arm64
             latest-suffix: -aarch64
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 300
+    # 23 hours, just under the runners' own limit (24, petersweb-infra
+    # forgejo-runner.nix), so Clean up still runs. An arm64 build on the
+    # secondary Mac needs about 12: its uploads go at ~0.4 MB/s, and 5 hours
+    # cut v0.1.23's off halfway.
+    timeout-minutes: 1380
     env:
       # What installs of this architecture follow for updates (Taskfile.yml).
       UPDATE_IMAGE: registry.quineglobal.com/quine-linux:canary${{ matrix.tag-suffix }}
@@ -317,20 +321,6 @@ jobs:
           .forgejo/retry-on-network-error.sh task build-live-iso CONTAINER_RUNTIME=podman BASE_IMAGE="$BASE_IMAGE"
           UPDATE_IMAGE="$UPDATE_IMAGE" PAYLOAD_PULL="$IMAGE:${GITHUB_SHA::12}$SUFFIX" $ARCH_VARS
 
-      - name: Upload to MinIO
-        env:
-          RCLONE_CONFIG_STORE_ACCESS_KEY_ID: ${{ vars.MINIO_ACCESS_KEY || secrets.MINIO_ACCESS_KEY }}
-          RCLONE_CONFIG_STORE_SECRET_ACCESS_KEY: ${{ secrets.MINIO_SECRET_KEY }}
-          SUFFIX: ${{ matrix.latest-suffix }}
-        run: |
-          rclone mkdir "store:${MINIO_BUCKET}"
-          # Latest only: each file is 5-8 GB, and the forge VM's disk is
-          # shared. Tagged releases keep their own copies (releases/<tag>/).
-          ls -lh output/qcow2/disk.qcow2
-          rclone copyto output/qcow2/disk.qcow2 "store:${MINIO_BUCKET}/disk/latest/disk$SUFFIX.qcow2"
-          ls -lh output/live/Quine-Linux-Live.iso
-          rclone copyto output/live/Quine-Linux-Live.iso "store:${MINIO_BUCKET}/live/latest/live$SUFFIX.iso"
-
       - name: Upload the release's files
         # The release job below lists them in the release, with one
         # SHA256SUMS for both architectures from the SHA256SUMS.<arch> parts.
@@ -347,7 +337,34 @@ jobs:
           (cd release && sha256sum -- * > "SHA256SUMS.$ARCH")
           cat "release/SHA256SUMS.$ARCH"
 
+          rclone mkdir "store:${MINIO_BUCKET}"
           rclone copy release/ "store:${MINIO_BUCKET}/releases/$tag/"
+
+      - name: Upload to MinIO
+        env:
+          RCLONE_CONFIG_STORE_ACCESS_KEY_ID: ${{ vars.MINIO_ACCESS_KEY || secrets.MINIO_ACCESS_KEY }}
+          RCLONE_CONFIG_STORE_SECRET_ACCESS_KEY: ${{ secrets.MINIO_SECRET_KEY }}
+          SUFFIX: ${{ matrix.latest-suffix }}
+          ARCH: ${{ matrix.file-arch }}
+        run: |
+          rclone mkdir "store:${MINIO_BUCKET}"
+          # Latest only: each file is 5-8 GB, and the forge VM's disk is
+          # shared. Tagged releases keep their own copies (releases/<tag>/).
+          disk=output/qcow2/disk.qcow2
+          iso=output/live/Quine-Linux-Live.iso
+          ls -lh "$disk" "$iso"
+          # A release's are there already (above): copied within the store,
+          # not sent twice, which took hours from the secondary Mac. In
+          # pieces: rclone's own are up to 5 GB, long enough for a proxy on
+          # the way to give up waiting.
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            export RCLONE_S3_COPY_CUTOFF=512Mi
+            released="store:${MINIO_BUCKET}/releases/$GITHUB_REF_NAME/quine-linux-$GITHUB_REF_NAME"
+            disk="$released-$ARCH.qcow2"
+            iso="$released-live-$ARCH.iso"
+          fi
+          rclone copyto "$disk" "store:${MINIO_BUCKET}/disk/latest/disk$SUFFIX.qcow2"
+          rclone copyto "$iso" "store:${MINIO_BUCKET}/live/latest/live$SUFFIX.iso"
 
       - name: Clean up
         if: always()
